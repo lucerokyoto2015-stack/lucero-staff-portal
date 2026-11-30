@@ -530,19 +530,30 @@
       const tournamentName = document.getElementById(prefix + "Tournament").value;
       const roleConfig = tournamentRateTable[tournamentName] || {};
       const container = document.getElementById(prefix + "RoleFields");
+      container.innerHTML = "";
 
       const roles = Object.keys(roleConfig);
-      container.innerHTML = roles.map(function(roleName, idx) {
+      roles.forEach(function(roleName, idx) {
         const unitPrice = Number(roleConfig[roleName] || 0);
         const fieldId = getRoleFieldId(prefix, roleName, idx);
-        return (
-          "<label>" + escapeHtml(roleName) + " 試合数（単価 " + unitPrice.toLocaleString() + "円）</label>" +
-          '<input type="number" id="' + fieldId + '" ' +
-          'data-role="' + escapeHtml(roleName) + '" ' +
-          'data-unit-price="' + unitPrice + '" ' +
-          'value="0" min="0" oninput="updateHqAmountPreview(\'' + prefix + '\')">'
-        );
-      }).join("");
+
+        const labelEl = document.createElement("label");
+        labelEl.textContent = roleName + " 試合数（単価 " + unitPrice.toLocaleString() + "円）";
+
+        const inputEl = document.createElement("input");
+        inputEl.type = "number";
+        inputEl.id = fieldId;
+        inputEl.dataset.role = roleName;
+        inputEl.dataset.unitPrice = String(unitPrice);
+        inputEl.value = "0";
+        inputEl.min = "0";
+        inputEl.addEventListener("input", function() {
+          updateHqAmountPreview(prefix);
+        });
+
+        container.appendChild(labelEl);
+        container.appendChild(inputEl);
+      });
 
       updateHqAmountPreview(prefix);
     }
