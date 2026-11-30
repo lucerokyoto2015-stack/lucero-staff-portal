@@ -184,6 +184,31 @@
       font-weight: bold;
     }
 
+    .hq-box {
+      background: #0f1115;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 10px;
+      border: 1px solid var(--card-border);
+    }
+
+    .hq-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .hq-summary-bar {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: rgba(243, 156, 18, 0.1);
+      border: 1px solid rgba(243, 156, 18, 0.35);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--gold-primary);
+      font-weight: bold;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -277,15 +302,15 @@
         <!-- 公式戦用 -->
         <div id="clockInHqGroup" class="hidden">
           <label class="checkbox-label">
-            <input type="checkbox" id="isHq" onchange="toggleHqDetails('clockIn')"> 本部運営を実施した
+            <input type="checkbox" id="isHq" onchange="toggleHqDetails('clockIn')"> 審判・本部運営を実施した
           </label>
-          <div id="clockInHqDetails" class="hidden" style="background:#0f1115; padding:15px; border-radius:6px; margin-top:10px;">
-            <label>① 主審 試合数</label>
-            <input type="number" id="mainRef" value="0" min="0">
-            <label>② 副審 試合数</label>
-            <input type="number" id="subRef" value="0" min="0">
-            <label>③ 試合責任・会場責任 試合数</label>
-            <input type="number" id="resp" value="0" min="0">
+          <div id="clockInHqDetails" class="hq-box hidden">
+            <label style="margin-top:0;">大会名を選択</label>
+            <select id="clockInTournament" onchange="renderTournamentRoles('clockIn')"></select>
+            <div class="hq-note">※大会・単価はスプレッドシートの「運営単価」と連動します。登録時点の単価・金額で確定保存されます。</div>
+
+            <div id="clockInRoleFields"></div>
+            <div id="clockInHqAmountPreview" class="hq-summary-bar">運営・審判手当 合計：0円</div>
           </div>
         </div>
 
@@ -293,7 +318,7 @@
       </form>
     </div>
 
-    <!-- 2-B. 勤怠修正申請画面（別タブ保存） -->
+    <!-- 2-B. 勤怠修正申請画面 -->
     <div id="corrSection" class="card hidden">
       <button type="button" onclick="backToMenu()" class="btn-secondary" style="margin-top:0; margin-bottom:15px; width:auto; padding:6px 14px; font-size:12px;">← メニューに戻る</button>
       <h3>勤怠修正申請（過去登録漏れ等）</h3>
@@ -316,15 +341,15 @@
 
         <div id="corrHqGroup" class="hidden">
           <label class="checkbox-label">
-            <input type="checkbox" id="corrIsHq" onchange="toggleHqDetails('corr')"> 本部運営を実施した
+            <input type="checkbox" id="corrIsHq" onchange="toggleHqDetails('corr')"> 審判・本部運営を実施した
           </label>
-          <div id="corrHqDetails" class="hidden" style="background:#0f1115; padding:15px; border-radius:6px; margin-top:10px;">
-            <label>① 主審 試合数</label>
-            <input type="number" id="corrMainRef" value="0" min="0">
-            <label>② 副審 試合数</label>
-            <input type="number" id="corrSubRef" value="0" min="0">
-            <label>③ 試合責任・会場責任 試合数</label>
-            <input type="number" id="corrResp" value="0" min="0">
+          <div id="corrHqDetails" class="hq-box hidden">
+            <label style="margin-top:0;">大会名を選択</label>
+            <select id="corrTournament" onchange="renderTournamentRoles('corr')"></select>
+            <div class="hq-note">※大会・単価はスプレッドシートの「運営単価」と連動します。登録時点の単価・金額で確定保存されます。</div>
+
+            <div id="corrRoleFields"></div>
+            <div id="corrHqAmountPreview" class="hq-summary-bar">運営・審判手当 合計：0円</div>
           </div>
         </div>
 
@@ -352,7 +377,98 @@
       ? GAS_URL
       : "https://script.google.com/macros/s/AKfycbysqy2E5yk-25BTQvs2h7nxRKuwpSS1MJshJRJeyRHzYAKhPTvKL61hob641Selvwd2Xw/exec";
 
+    // GASから「運営単価」シートを取得できない場合のフォールバックマスタ
+    const FALLBACK_TOURNAMENT_RATES = {
+      "FAリーグ（1部～3部）": {
+        "主審": 1000,
+        "副審": 500,
+        "試合責任": 500,
+        "会場責任": 500
+      },
+      "CY京都大会": {
+        "主審": 1000,
+        "副審": 500,
+        "試合責任": 500,
+        "会場責任": 500
+      },
+      "CY関西大会": {
+        "副審": 3000
+      },
+      "高円宮杯関西予選": {
+        "副審": 3000
+      },
+      "チャレンジカップ": {
+        "主審": 1000,
+        "副審": 500,
+        "試合責任": 500,
+        "会場責任": 500
+      }
+    };
+
+    const ROLE_KEY_MAP = {
+      "主審": "mainRef",
+      "副審": "subRef",
+      "試合責任": "matchResp",
+      "会場責任": "venueResp"
+    };
+
+    let tournamentRateTable = cloneRateTable(FALLBACK_TOURNAMENT_RATES);
     let currentUser = null;
+
+    function cloneRateTable(src) {
+      const copy = {};
+      if (!src || typeof src !== "object") return copy;
+      Object.keys(src).forEach(tName => {
+        copy[tName] = {};
+        Object.keys(src[tName] || {}).forEach(roleName => {
+          const val = src[tName][roleName];
+          const price = typeof val === "object" && val !== null ? Number(val.price || 0) : Number(val || 0);
+          copy[tName][roleName] = price;
+        });
+      });
+      return copy;
+    }
+
+    function normalizeRateTableFromGas(raw) {
+      // 形式A: { "大会名": { "主審": 1000, ... } } または { "大会名": { "主審": { price: 1000 } } }
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        const normalized = cloneRateTable(raw);
+        if (Object.keys(normalized).length > 0) return normalized;
+      }
+
+      // 形式B: [{ tournamentName, roleName, unitPrice }, ...]
+      if (Array.isArray(raw)) {
+        const built = {};
+        raw.forEach(item => {
+          const tName = String(item.tournamentName || item.tournament || "").trim();
+          const roleName = String(item.roleName || item.role || "").trim();
+          const price = Number(item.unitPrice ?? item.price ?? 0);
+          if (!tName || !roleName) return;
+          if (!built[tName]) built[tName] = {};
+          built[tName][roleName] = Number.isFinite(price) ? price : 0;
+        });
+        if (Object.keys(built).length > 0) return built;
+      }
+
+      return null;
+    }
+
+    async function fetchLatestTournamentRates() {
+      try {
+        const res = await fetch(`${ENDPOINT_URL}?action=getTournamentRates`, { method: "GET" });
+        if (!res.ok) return;
+        const json = await res.json();
+        const candidate = json && (json.rates || json.tournamentRates || json.data);
+        const normalized = normalizeRateTableFromGas(candidate);
+        if (normalized) {
+          tournamentRateTable = normalized;
+          initTournamentSelects();
+        }
+      } catch (e) {
+        // 取得失敗時は現在のマスタ（初期はフォールバック）を維持
+        console.warn("運営単価マスタの自動取得に失敗したため現行マスタを使用します:", e);
+      }
+    }
 
     function resolveUserSession() {
       try {
@@ -378,6 +494,153 @@
       return null;
     }
 
+    function getRoleFieldId(prefix, roleName, idx) {
+      if (ROLE_KEY_MAP[roleName]) {
+        return `${prefix}_${ROLE_KEY_MAP[roleName]}`;
+      }
+      return `${prefix}_role_${idx}`;
+    }
+
+    function initTournamentSelects() {
+      const tournamentNames = Object.keys(tournamentRateTable);
+      ["clockIn", "corr"].forEach(prefix => {
+        const selectEl = document.getElementById(`${prefix}Tournament`);
+        if (!selectEl) return;
+        const prevValue = selectEl.value;
+        selectEl.innerHTML = tournamentNames
+          .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+          .join("");
+        if (prevValue && tournamentNames.includes(prevValue)) {
+          selectEl.value = prevValue;
+        }
+        renderTournamentRoles(prefix);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function renderTournamentRoles(prefix) {
+      const tournamentName = document.getElementById(`${prefix}Tournament`).value;
+      const roleConfig = tournamentRateTable[tournamentName] || {};
+      const container = document.getElementById(`${prefix}RoleFields`);
+
+      const roles = Object.keys(roleConfig);
+      container.innerHTML = roles.map((roleName, idx) => {
+        const unitPrice = Number(roleConfig[roleName] || 0);
+        const fieldId = getRoleFieldId(prefix, roleName, idx);
+        return `
+          <label>${escapeHtml(roleName)} 試合数（単価 ${unitPrice.toLocaleString()}円）</label>
+          <input
+            type="number"
+            id="${fieldId}"
+            data-role="${escapeHtml(roleName)}"
+            data-unit-price="${unitPrice}"
+            value="0"
+            min="0"
+            oninput="updateHqAmountPreview('${prefix}')"
+          >
+        `;
+      }).join("");
+
+      updateHqAmountPreview(prefix);
+    }
+
+    // 送信時点の単価・金額・明細をスナップショットとして確定
+    function collectHqSnapshot(prefix) {
+      const isChecked = document.getElementById(prefix === "clockIn" ? "isHq" : "corrIsHq").checked;
+      if (!isChecked) {
+        return {
+          isHeadquarters: false,
+          tournamentName: "",
+          mainRefMatches: 0,
+          subRefMatches: 0,
+          matchRespMatches: 0,
+          venueRespMatches: 0,
+          respMatches: 0,
+          hqTotalAmount: 0,
+          roleBreakdown: [],
+          searchKeys: []
+        };
+      }
+
+      const tournamentName = document.getElementById(`${prefix}Tournament`).value;
+      const roleConfig = tournamentRateTable[tournamentName] || {};
+      const roles = Object.keys(roleConfig);
+
+      const counts = {
+        mainRef: 0,
+        subRef: 0,
+        matchResp: 0,
+        venueResp: 0
+      };
+      let totalAmount = 0;
+      const roleBreakdown = [];
+      const searchKeys = [];
+
+      roles.forEach((roleName, idx) => {
+        const fieldId = getRoleFieldId(prefix, roleName, idx);
+        const inputEl = document.getElementById(fieldId);
+        const count = inputEl ? Math.max(0, Number(inputEl.value || 0)) : 0;
+        // 入力要素に描画時の単価を保持（万が一マスタが変わっても送信時の単価を固定）
+        const unitPrice = inputEl && inputEl.dataset.unitPrice !== undefined
+          ? Number(inputEl.dataset.unitPrice || 0)
+          : Number(roleConfig[roleName] || 0);
+        const subtotal = count * unitPrice;
+
+        if (ROLE_KEY_MAP[roleName]) {
+          counts[ROLE_KEY_MAP[roleName]] += count;
+        }
+
+        if (count > 0) {
+          totalAmount += subtotal;
+          roleBreakdown.push({
+            roleName: roleName,
+            matches: count,
+            unitPrice: unitPrice,
+            subtotal: subtotal
+          });
+          searchKeys.push(`${tournamentName}${roleName}×${count}`);
+        }
+      });
+
+      return {
+        isHeadquarters: true,
+        tournamentName: tournamentName,
+        mainRefMatches: counts.mainRef,
+        subRefMatches: counts.subRef,
+        matchRespMatches: counts.matchResp,
+        venueRespMatches: counts.venueResp,
+        respMatches: counts.matchResp + counts.venueResp,
+        hqTotalAmount: totalAmount,
+        roleBreakdown: roleBreakdown,
+        searchKeys: searchKeys
+      };
+    }
+
+    function updateHqAmountPreview(prefix) {
+      const previewEl = document.getElementById(`${prefix}HqAmountPreview`);
+      if (!previewEl) return;
+      const hq = collectHqSnapshot(prefix);
+      previewEl.innerText = `運営・審判手当 合計：${hq.hqTotalAmount.toLocaleString()}円`;
+    }
+
+    function resetHqForm(prefix) {
+      const checkbox = document.getElementById(prefix === "clockIn" ? "isHq" : "corrIsHq");
+      if (checkbox) checkbox.checked = false;
+      const selectEl = document.getElementById(`${prefix}Tournament`);
+      if (selectEl && selectEl.options.length > 0) {
+        selectEl.selectedIndex = 0;
+        renderTournamentRoles(prefix);
+      }
+      toggleHqDetails(prefix);
+    }
+
     function initAttendanceApp() {
       const user = resolveUserSession();
       if (!user) {
@@ -393,6 +656,8 @@
       };
 
       document.getElementById("userInfo").innerText = `${currentUser.name} 様`;
+      initTournamentSelects();
+      fetchLatestTournamentRates();
       setupCorrectionDateLimit();
       backToMenu();
     }
@@ -427,6 +692,10 @@
       const target = document.getElementById(sectionId);
       if (target) target.classList.remove("hidden");
 
+      if (sectionId === 'clockInSection' || sectionId === 'corrSection') {
+        fetchLatestTournamentRates();
+      }
+
       if (sectionId === 'corrSection') {
         setupCorrectionDateLimit();
       }
@@ -456,6 +725,7 @@
       } else if (type === '公式戦') {
         eventGrp.classList.add('hidden');
         hqGrp.classList.remove('hidden');
+        fetchLatestTournamentRates();
       } else {
         eventGrp.classList.add('hidden');
         hqGrp.classList.add('hidden');
@@ -465,8 +735,12 @@
     function toggleHqDetails(prefix) {
       const isChecked = document.getElementById(prefix === 'clockIn' ? 'isHq' : 'corrIsHq').checked;
       const details = document.getElementById(prefix === 'clockIn' ? 'clockInHqDetails' : 'corrHqDetails');
-      if (isChecked) details.classList.remove('hidden');
-      else details.classList.add('hidden');
+      if (isChecked) {
+        details.classList.remove('hidden');
+        renderTournamentRoles(prefix);
+      } else {
+        details.classList.add('hidden');
+      }
     }
 
     function getDayType(dateStr) {
@@ -487,7 +761,25 @@
         return;
       }
 
-      const isHq = workType === '公式戦' ? document.getElementById("isHq").checked : false;
+      const hq = workType === '公式戦'
+        ? collectHqSnapshot('clockIn')
+        : {
+            isHeadquarters: false,
+            tournamentName: "",
+            mainRefMatches: 0,
+            subRefMatches: 0,
+            matchRespMatches: 0,
+            venueRespMatches: 0,
+            respMatches: 0,
+            hqTotalAmount: 0,
+            roleBreakdown: [],
+            searchKeys: []
+          };
+
+      if (hq.isHeadquarters && hq.searchKeys.length === 0) {
+        alert("実施した役職の試合数を1以上入力してください");
+        return;
+      }
 
       const payload = {
         action: "clockIn",
@@ -498,10 +790,16 @@
         workType: workType,
         dayType: getDayType(today),
         eventName: eventName,
-        isHeadquarters: isHq,
-        mainRefMatches: isHq ? Number(document.getElementById("mainRef").value || 0) : 0,
-        subRefMatches: isHq ? Number(document.getElementById("subRef").value || 0) : 0,
-        respMatches: isHq ? Number(document.getElementById("resp").value || 0) : 0
+        isHeadquarters: hq.isHeadquarters,
+        tournamentName: hq.tournamentName,
+        mainRefMatches: hq.mainRefMatches,
+        subRefMatches: hq.subRefMatches,
+        matchRespMatches: hq.matchRespMatches,
+        venueRespMatches: hq.venueRespMatches,
+        respMatches: hq.respMatches,
+        hqTotalAmount: hq.hqTotalAmount,
+        roleBreakdown: hq.roleBreakdown,
+        searchKeys: hq.searchKeys.join(", ")
       };
 
       btn.disabled = true;
@@ -511,11 +809,7 @@
         if (res && res.status === "success") {
           alert(res.message || "出勤登録が完了しました");
           document.getElementById("eventName").value = "";
-          document.getElementById("isHq").checked = false;
-          document.getElementById("mainRef").value = 0;
-          document.getElementById("subRef").value = 0;
-          document.getElementById("resp").value = 0;
-          toggleHqDetails('clockIn');
+          resetHqForm('clockIn');
           backToMenu();
         } else {
           alert((res && res.message) || "登録に失敗しました");
@@ -550,7 +844,25 @@
         return;
       }
 
-      const isHq = workType === '公式戦' ? document.getElementById("corrIsHq").checked : false;
+      const hq = workType === '公式戦'
+        ? collectHqSnapshot('corr')
+        : {
+            isHeadquarters: false,
+            tournamentName: "",
+            mainRefMatches: 0,
+            subRefMatches: 0,
+            matchRespMatches: 0,
+            venueRespMatches: 0,
+            respMatches: 0,
+            hqTotalAmount: 0,
+            roleBreakdown: [],
+            searchKeys: []
+          };
+
+      if (hq.isHeadquarters && hq.searchKeys.length === 0) {
+        alert("実施した役職の試合数を1以上入力してください");
+        return;
+      }
 
       const payload = {
         action: "requestCorrection",
@@ -558,13 +870,20 @@
         staffId: currentUser.id,
         staffName: currentUser.name,
         workDate: corrDate,
+        targetDate: corrDate,
         workType: workType,
         dayType: getDayType(corrDate),
         eventName: eventName,
-        isHeadquarters: isHq,
-        mainRefMatches: isHq ? Number(document.getElementById("corrMainRef").value || 0) : 0,
-        subRefMatches: isHq ? Number(document.getElementById("corrSubRef").value || 0) : 0,
-        respMatches: isHq ? Number(document.getElementById("corrResp").value || 0) : 0,
+        isHeadquarters: hq.isHeadquarters,
+        tournamentName: hq.tournamentName,
+        mainRefMatches: hq.mainRefMatches,
+        subRefMatches: hq.subRefMatches,
+        matchRespMatches: hq.matchRespMatches,
+        venueRespMatches: hq.venueRespMatches,
+        respMatches: hq.respMatches,
+        hqTotalAmount: hq.hqTotalAmount,
+        roleBreakdown: hq.roleBreakdown,
+        searchKeys: hq.searchKeys.join(", "),
         correctionReason: reason
       };
 
@@ -576,11 +895,7 @@
           alert(res.message || "勤怠修正申請を送信しました");
           document.getElementById("corrEventName").value = "";
           document.getElementById("corrReason").value = "";
-          document.getElementById("corrIsHq").checked = false;
-          document.getElementById("corrMainRef").value = 0;
-          document.getElementById("corrSubRef").value = 0;
-          document.getElementById("corrResp").value = 0;
-          toggleHqDetails('corr');
+          resetHqForm('corr');
           backToMenu();
         } else {
           alert((res && res.message) || "申請に失敗しました");
@@ -606,6 +921,41 @@
       }
     }
 
+    function formatHistoryDetail(row) {
+      if (row.workType === "イベント") {
+        return escapeHtml(row.eventName || "-");
+      }
+      if (row.workType === "公式戦") {
+        if (!row.isHeadquarters) return "本部なし";
+
+        const tName = row.tournamentName ? `[${escapeHtml(row.tournamentName)}] ` : "";
+        let roleText = "";
+
+        if (Array.isArray(row.roleBreakdown) && row.roleBreakdown.length > 0) {
+          roleText = row.roleBreakdown
+            .map(item => `${escapeHtml(item.roleName)}:${Number(item.matches || 0)}`)
+            .join(" / ");
+        } else {
+          const parts = [];
+          if (row.mainRefMatches) parts.push(`主審:${row.mainRefMatches}`);
+          if (row.subRefMatches) parts.push(`副審:${row.subRefMatches}`);
+          if (row.matchRespMatches) parts.push(`試合責任:${row.matchRespMatches}`);
+          if (row.venueRespMatches) parts.push(`会場責任:${row.venueRespMatches}`);
+          if (!row.matchRespMatches && !row.venueRespMatches && row.respMatches) {
+            parts.push(`責任:${row.respMatches}`);
+          }
+          roleText = parts.length ? parts.join(" / ") : "本部あり";
+        }
+
+        const amountText = row.hqTotalAmount !== undefined && row.hqTotalAmount !== null
+          ? `（${Number(row.hqTotalAmount).toLocaleString()}円）`
+          : "";
+
+        return `${tName}${roleText}${escapeHtml(amountText)}`;
+      }
+      return "-";
+    }
+
     async function loadStaffHistory() {
       const summaryDiv = document.getElementById("historySummary");
       const monthVal = document.getElementById("historyMonth").value;
@@ -628,27 +978,22 @@
               <th>日付</th>
               <th>区分</th>
               <th>平日/土日</th>
-              <th>イベント名 / 本部運営</th>
+              <th>大会・イベント / 本部運営</th>
               <th>種別</th>
             </tr>
           </thead>
           <tbody>`;
 
         result.data.forEach(row => {
-          let detail = "-";
-          if (row.workType === "イベント") {
-            detail = row.eventName || "-";
-          } else if (row.workType === "公式戦") {
-            const hqLabel = row.isHeadquarters ? "本部あり" : "本部なし";
-            detail = `${hqLabel}（主審:${row.mainRefMatches || 0} / 副審:${row.subRefMatches || 0} / 責任:${row.respMatches || 0}）`;
-          }
-
-          const typeBadge = row.isCorrection ? '<span class="badge-corr">修正申請</span>' : '<span class="badge-normal">当日登録</span>';
+          const detail = formatHistoryDetail(row);
+          const typeBadge = row.isCorrection
+            ? '<span class="badge-corr">修正申請</span>'
+            : '<span class="badge-normal">当日登録</span>';
 
           html += `<tr>
-            <td>${row.workDate || ''}</td>
-            <td>${row.workType || ''}</td>
-            <td>${row.dayType || ''}</td>
+            <td>${escapeHtml(row.workDate || '')}</td>
+            <td>${escapeHtml(row.workType || '')}</td>
+            <td>${escapeHtml(row.dayType || '')}</td>
             <td>${detail}</td>
             <td>${typeBadge}</td>
           </tr>`;
