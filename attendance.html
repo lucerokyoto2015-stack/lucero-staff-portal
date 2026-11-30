@@ -18,7 +18,7 @@
     }
 
     body {
-      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", MeiYo, sans-serif;
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
       margin: 0;
       padding: 20px;
       background-color: var(--bg-color);
@@ -233,7 +233,7 @@
       <a href="./top.html" class="nav-link">← トップへ</a>
     </div>
 
-    <!-- 1. 手続き選択メニュー画面（全スタッフ共通） -->
+    <!-- 1. 手続き選択メニュー画面 -->
     <div id="menuView" class="card">
       <h2>MENU</h2>
       <p style="font-size: 13px; color: var(--text-sub); margin-bottom: 20px;">ご希望の手続きを選択してください</p>
@@ -254,7 +254,7 @@
       </button>
     </div>
 
-    <!-- 2-A. 出勤登録画面 -->
+    <!-- 2-A. 本日の出勤登録画面 -->
     <div id="clockInSection" class="card hidden">
       <button type="button" onclick="backToMenu()" class="btn-secondary" style="margin-top:0; margin-bottom:15px; width:auto; padding:6px 14px; font-size:12px;">← メニューに戻る</button>
       <h3>本日の出勤登録</h3>
@@ -293,7 +293,7 @@
       </form>
     </div>
 
-    <!-- 2-B. 勤怠修正申請画面 -->
+    <!-- 2-B. 勤怠修正申請画面（別タブ保存） -->
     <div id="corrSection" class="card hidden">
       <button type="button" onclick="backToMenu()" class="btn-secondary" style="margin-top:0; margin-bottom:15px; width:auto; padding:6px 14px; font-size:12px;">← メニューに戻る</button>
       <h3>勤怠修正申請（過去登録漏れ等）</h3>
@@ -358,32 +358,23 @@
       try {
         if (typeof getLoginUser === "function") {
           const u = getLoginUser();
-          if (u && (u.name || u.id)) {
-            console.log("[Auth] getLoginUser() から取得:", u);
-            return u;
-          }
+          if (u && (u.name || u.id)) return u;
         }
       } catch (e) {
-        console.error("[Auth] getLoginUser error:", e);
+        console.error("getLoginUser error:", e);
       }
 
       const keys = ["lucero_staff_portal_user_v1", "lucero_user", "loginUser", "user"];
       for (const store of [sessionStorage, localStorage]) {
-        const storeName = store === sessionStorage ? "sessionStorage" : "localStorage";
         for (const k of keys) {
           try {
             const raw = store.getItem(k);
             if (!raw) continue;
             const parsed = JSON.parse(raw);
-            if (parsed && (parsed.name || parsed.id)) {
-              console.log(`[Fallback] ${storeName} (${k}) から取得:`, parsed);
-              return parsed;
-            }
+            if (parsed && (parsed.name || parsed.id)) return parsed;
           } catch (e) {}
         }
       }
-
-      console.log("[Auth] ユーザー情報が見つかりませんでした");
       return null;
     }
 
@@ -489,16 +480,24 @@
       const btn = document.getElementById("clockInSubmitBtn");
       const today = getLocalTodayYmd();
       const workType = document.getElementById("workType").value;
+      const eventName = workType === 'イベント' ? document.getElementById("eventName").value.trim() : "";
+
+      if (workType === 'イベント' && !eventName) {
+        alert("イベント名を入力してください");
+        return;
+      }
+
       const isHq = workType === '公式戦' ? document.getElementById("isHq").checked : false;
 
       const payload = {
         action: "clockIn",
+        targetSheet: "出勤記録",
         staffId: currentUser.id,
         staffName: currentUser.name,
         workDate: today,
         workType: workType,
         dayType: getDayType(today),
-        eventName: workType === 'イベント' ? document.getElementById("eventName").value.trim() : "",
+        eventName: eventName,
         isHeadquarters: isHq,
         mainRefMatches: isHq ? Number(document.getElementById("mainRef").value || 0) : 0,
         subRefMatches: isHq ? Number(document.getElementById("subRef").value || 0) : 0,
@@ -511,6 +510,12 @@
         const res = await sendToGas(payload);
         if (res && res.status === "success") {
           alert(res.message || "出勤登録が完了しました");
+          document.getElementById("eventName").value = "";
+          document.getElementById("isHq").checked = false;
+          document.getElementById("mainRef").value = 0;
+          document.getElementById("subRef").value = 0;
+          document.getElementById("resp").value = 0;
+          toggleHqDetails('clockIn');
           backToMenu();
         } else {
           alert((res && res.message) || "登録に失敗しました");
@@ -527,21 +532,35 @@
       const reason = document.getElementById("corrReason").value.trim();
 
       if (!corrDate || !reason) {
-        alert("日付と理由を入力してください");
+        alert("対象日と修正の理由を入力してください");
+        return;
+      }
+
+      const dateInput = document.getElementById("corrDate");
+      if ((dateInput.min && corrDate < dateInput.min) || (dateInput.max && corrDate > dateInput.max)) {
+        alert("対象日は直近30日以内の日付を選択してください");
         return;
       }
 
       const workType = document.getElementById("corrWorkType").value;
+      const eventName = workType === 'イベント' ? document.getElementById("corrEventName").value.trim() : "";
+
+      if (workType === 'イベント' && !eventName) {
+        alert("イベント名を入力してください");
+        return;
+      }
+
       const isHq = workType === '公式戦' ? document.getElementById("corrIsHq").checked : false;
 
       const payload = {
         action: "requestCorrection",
+        targetSheet: "勤怠修正申請",
         staffId: currentUser.id,
         staffName: currentUser.name,
         workDate: corrDate,
         workType: workType,
         dayType: getDayType(corrDate),
-        eventName: workType === 'イベント' ? document.getElementById("corrEventName").value.trim() : "",
+        eventName: eventName,
         isHeadquarters: isHq,
         mainRefMatches: isHq ? Number(document.getElementById("corrMainRef").value || 0) : 0,
         subRefMatches: isHq ? Number(document.getElementById("corrSubRef").value || 0) : 0,
@@ -555,6 +574,13 @@
         const res = await sendToGas(payload);
         if (res && res.status === "success") {
           alert(res.message || "勤怠修正申請を送信しました");
+          document.getElementById("corrEventName").value = "";
+          document.getElementById("corrReason").value = "";
+          document.getElementById("corrIsHq").checked = false;
+          document.getElementById("corrMainRef").value = 0;
+          document.getElementById("corrSubRef").value = 0;
+          document.getElementById("corrResp").value = 0;
+          toggleHqDetails('corr');
           backToMenu();
         } else {
           alert((res && res.message) || "申請に失敗しました");
@@ -590,6 +616,7 @@
       const result = await sendToGas({
         action: "getStaffHistory",
         staffId: currentUser.id,
+        staffName: currentUser.name,
         month: monthVal
       });
 
@@ -602,7 +629,7 @@
               <th>区分</th>
               <th>平日/土日</th>
               <th>イベント名 / 本部運営</th>
-              <th>申請種別</th>
+              <th>種別</th>
             </tr>
           </thead>
           <tbody>`;
@@ -611,8 +638,9 @@
           let detail = "-";
           if (row.workType === "イベント") {
             detail = row.eventName || "-";
-          } else if (row.workType === "公式戦" && row.isHeadquarters) {
-            detail = `主審:${row.mainRefMatches} / 副審:${row.subRefMatches} / 責任:${row.respMatches}`;
+          } else if (row.workType === "公式戦") {
+            const hqLabel = row.isHeadquarters ? "本部あり" : "本部なし";
+            detail = `${hqLabel}（主審:${row.mainRefMatches || 0} / 副審:${row.subRefMatches || 0} / 責任:${row.respMatches || 0}）`;
           }
 
           const typeBadge = row.isCorrection ? '<span class="badge-corr">修正申請</span>' : '<span class="badge-normal">当日登録</span>';
