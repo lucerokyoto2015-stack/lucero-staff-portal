@@ -161,7 +161,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-400 mb-1">チーム区分</label>
-          <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-lucero-cyan font-bold">
+          <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-bold">
             <option value="U-15">U-15</option>
             <option value="U-14" selected>U-14</option>
             <option value="U-13">U-13</option>
@@ -920,35 +920,61 @@
     function openBulkJerseyModal() {
       if (!isAdminEditable) return;
       const listEl = document.getElementById('bulk-jersey-list');
+      listEl.innerHTML = '';
 
       if (!rosterPlayers || rosterPlayers.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">対象となるメンバーがいません。「名簿読込」を実行してください。</p>';
+        const emptyP = document.createElement('p');
+        emptyP.className = 'text-xs text-slate-400 text-center py-6';
+        emptyP.textContent = '対象となるメンバーがいません。「名簿読込」を実行してください。';
+        listEl.appendChild(emptyP);
       } else {
-        listEl.innerHTML = rosterPlayers
-          .map((p, idx) => {
-            const badge = getGroupBadgeInfo(p.group);
-            return `
-              <div class="bg-lucero-dark/80 border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badge.cls}">${badge.label}</span>
-                  <span class="text-xs font-mono text-slate-400 w-10 shrink-0">${escapeHtmlAttr(p.pos || '-')}</span>
-                  <span class="text-sm font-bold text-slate-100 truncate">${escapeHtmlAttr(p.name)}</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs text-slate-400 font-mono">#</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="999"
-                    data-bulk-jersey-index="${idx}"
-                    value="${escapeHtmlAttr(p.number)}"
-                    class="bulk-jersey-input w-20 bg-lucero-card border border-lucero-border focus:border-lucero-cyan rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-lucero-gold text-right"
-                  />
-                </div>
-              </div>
-            `;
-          })
-          .join('');
+        rosterPlayers.forEach((p, idx) => {
+          const badge = getGroupBadgeInfo(p.group);
+
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'bg-lucero-dark/80 border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-3';
+
+          const leftDiv = document.createElement('div');
+          leftDiv.className = 'flex items-center gap-2.5 min-w-0';
+
+          const badgeSpan = document.createElement('span');
+          badgeSpan.className = `text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badge.cls}`;
+          badgeSpan.textContent = badge.label;
+
+          const posSpan = document.createElement('span');
+          posSpan.className = 'text-xs font-mono text-slate-400 w-10 shrink-0';
+          posSpan.textContent = p.pos || '-';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'text-sm font-bold text-slate-100 truncate';
+          nameSpan.textContent = p.name;
+
+          leftDiv.appendChild(badgeSpan);
+          leftDiv.appendChild(posSpan);
+          leftDiv.appendChild(nameSpan);
+
+          const rightDiv = document.createElement('div');
+          rightDiv.className = 'flex items-center gap-2 shrink-0';
+
+          const hashSpan = document.createElement('span');
+          hashSpan.className = 'text-xs text-slate-400 font-mono';
+          hashSpan.textContent = '#';
+
+          const inputEl = document.createElement('input');
+          inputEl.type = 'number';
+          inputEl.min = '1';
+          inputEl.max = '999';
+          inputEl.dataset.bulkJerseyIndex = String(idx);
+          inputEl.value = String(p.number);
+          inputEl.className = 'bulk-jersey-input w-20 bg-lucero-card border border-lucero-border focus:border-lucero-cyan rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-lucero-gold text-right';
+
+          rightDiv.appendChild(hashSpan);
+          rightDiv.appendChild(inputEl);
+
+          rowDiv.appendChild(leftDiv);
+          rowDiv.appendChild(rightDiv);
+          listEl.appendChild(rowDiv);
+        });
       }
 
       const modal = document.getElementById('bulk-jersey-modal');
@@ -965,7 +991,7 @@
     function resetBulkJerseyInputs() {
       const inputs = document.querySelectorAll('.bulk-jersey-input');
       inputs.forEach((input) => {
-        const idx = Number(input.getAttribute('data-bulk-jersey-index'));
+        const idx = Number(input.dataset.bulkJerseyIndex);
         if (rosterPlayers[idx]) {
           input.value = rosterPlayers[idx].number;
         }
@@ -978,7 +1004,7 @@
       const nextNumbers = [];
 
       for (const input of inputs) {
-        const idx = Number(input.getAttribute('data-bulk-jersey-index'));
+        const idx = Number(input.dataset.bulkJerseyIndex);
         const val = parseInt(input.value, 10);
         if (Number.isNaN(val) || val < 1 || val > 999) {
           const playerName = rosterPlayers[idx]?.name || '選手';
@@ -1126,25 +1152,49 @@
         .filter(({ p }) => p.group === 'out-match');
 
       const container = document.getElementById('out-match-candidate-list');
+      container.innerHTML = '';
+
       if (outMatchList.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">メンバー外（帯同）の選手がいません。先に「+ 在籍選手から追加」からメンバー外へ追加してください。</p>';
+        const emptyP = document.createElement('p');
+        emptyP.className = 'text-xs text-slate-400 text-center py-4';
+        emptyP.textContent = 'メンバー外（帯同）の選手がいません。先に「+ 在籍選手から追加」からメンバー外へ追加してください。';
+        container.appendChild(emptyP);
       } else {
-        container.innerHTML = outMatchList
-          .map(
-            ({ p, idx }) => `
-            <div class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-2">
-              <div>
-                <span class="text-xs font-mono text-lucero-gold font-bold">#${p.number}</span>
-                <span class="text-sm font-bold text-slate-100 ml-1.5">${p.name}</span>
-                <span class="text-[11px] text-slate-400 ml-2">${p.pos || ''}</span>
-              </div>
-              <button type="button" onclick="moveOutMatchToBench(${idx})" class="px-2.5 py-1 rounded bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30">
-                ベンチへ追加
-              </button>
-            </div>
-          `
-          )
-          .join('');
+        outMatchList.forEach(({ p, idx }) => {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-2';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'min-w-0';
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'text-xs font-mono text-lucero-gold font-bold';
+          numSpan.textContent = `#${p.number}`;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'text-sm font-bold text-slate-100 ml-1.5';
+          nameSpan.textContent = p.name;
+
+          const posSpan = document.createElement('span');
+          posSpan.className = 'text-[11px] text-slate-400 ml-2';
+          posSpan.textContent = p.pos || '';
+
+          infoDiv.appendChild(numSpan);
+          infoDiv.appendChild(nameSpan);
+          infoDiv.appendChild(posSpan);
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'px-2.5 py-1 rounded bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30 shrink-0';
+          addBtn.textContent = 'ベンチへ追加';
+          addBtn.addEventListener('click', () => {
+            moveOutMatchToBench(idx);
+          });
+
+          rowDiv.appendChild(infoDiv);
+          rowDiv.appendChild(addBtn);
+          container.appendChild(rowDiv);
+        });
       }
 
       const modal = document.getElementById('out-match-to-bench-modal');
@@ -1214,31 +1264,48 @@
           if (p) {
             const globalIdx = rosterPlayers.indexOf(p);
             const isSwapSelected = swapSourceIndex === globalIdx;
-            slotEl.onclick = () => handleRosterClick(globalIdx);
+            slotEl.addEventListener('click', () => handleRosterClick(globalIdx));
             slotEl.className = `flex flex-col items-center cursor-pointer transition transform hover:scale-105 ${isSwapSelected ? 'scale-110 drop-shadow-[0_0_12px_rgba(0,242,254,0.95)]' : ''}`;
-            slotEl.innerHTML = `
-              <div class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-lg border ${
-                isGK
-                  ? 'bg-amber-500 text-slate-950 border-amber-300'
-                  : 'bg-gradient-to-tr from-blue-900 via-blue-700 to-[#00f2fe] text-white border-lucero-cyan/60'
-              } ${isSwapSelected ? 'ring-4 ring-lucero-cyan' : ''}">
-                <span class="text-[9px] leading-none opacity-80">${p.pos || slotPos}</span>
-                <span class="text-xs sm:text-sm font-mono leading-tight">${p.number}</span>
-              </div>
-              <div class="mt-1 bg-lucero-dark/95 border ${
-                isSwapSelected ? 'border-lucero-cyan text-lucero-cyan' : 'border-lucero-border text-slate-100'
-              } px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-bold text-center shadow whitespace-nowrap">
-                ${p.name}
-              </div>
-            `;
+
+            const badgeBox = document.createElement('div');
+            badgeBox.className = `relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-lg border ${
+              isGK
+                ? 'bg-amber-500 text-slate-950 border-amber-300'
+                : 'bg-gradient-to-tr from-blue-900 via-blue-700 to-[#00f2fe] text-white border-lucero-cyan/60'
+            } ${isSwapSelected ? 'ring-4 ring-lucero-cyan' : ''}`;
+
+            const posText = document.createElement('span');
+            posText.className = 'text-[9px] leading-none opacity-80';
+            posText.textContent = p.pos || slotPos;
+
+            const numText = document.createElement('span');
+            numText.className = 'text-xs sm:text-sm font-mono leading-tight';
+            numText.textContent = String(p.number);
+
+            badgeBox.appendChild(posText);
+            badgeBox.appendChild(numText);
+
+            const nameBox = document.createElement('div');
+            nameBox.className = `mt-1 bg-lucero-dark/95 border ${
+              isSwapSelected ? 'border-lucero-cyan text-lucero-cyan' : 'border-lucero-border text-slate-100'
+            } px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-bold text-center shadow whitespace-nowrap`;
+            nameBox.textContent = p.name;
+
+            slotEl.appendChild(badgeBox);
+            slotEl.appendChild(nameBox);
           } else {
             slotEl.className = 'flex flex-col items-center opacity-55';
-            slotEl.innerHTML = `
-              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-dashed border-white/40 bg-black/20 flex items-center justify-center text-[10px] font-bold text-white/70">
-                ${slotPos}
-              </div>
-              <div class="mt-1 px-1.5 py-0.5 rounded text-[10px] text-white/60">未割当</div>
-            `;
+
+            const emptyBadge = document.createElement('div');
+            emptyBadge.className = 'w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-dashed border-white/40 bg-black/20 flex items-center justify-center text-[10px] font-bold text-white/70';
+            emptyBadge.textContent = slotPos;
+
+            const emptyLabel = document.createElement('div');
+            emptyLabel.className = 'mt-1 px-1.5 py-0.5 rounded text-[10px] text-white/60';
+            emptyLabel.textContent = '未割当';
+
+            slotEl.appendChild(emptyBadge);
+            slotEl.appendChild(emptyLabel);
           }
 
           rowDiv.appendChild(slotEl);
@@ -1251,31 +1318,50 @@
     function renderSidePlayerLists() {
       const renderGroupList = (containerId, groupName, emptyText, badgeClass) => {
         const container = document.getElementById(containerId);
+        container.innerHTML = '';
+
         const list = rosterPlayers
           .map((p, idx) => ({ p, idx }))
           .filter(({ p }) => p.group === groupName);
 
         if (list.length === 0) {
-          container.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">${emptyText}</p>`;
+          const emptyP = document.createElement('p');
+          emptyP.className = 'text-xs text-slate-500 text-center py-2';
+          emptyP.textContent = emptyText;
+          container.appendChild(emptyP);
           return;
         }
 
-        container.innerHTML = list
-          .map(({ p, idx }) => {
-            const isSwapSelected = swapSourceIndex === idx;
-            return `
-              <div onclick="handleRosterClick(${idx})" class="bg-lucero-dark p-2 rounded-lg border ${
-                isSwapSelected ? 'border-lucero-cyan ring-2 ring-lucero-cyan/40' : 'border-lucero-border'
-              } flex justify-between items-center gap-2 cursor-pointer hover:border-lucero-gold transition">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-xs text-lucero-gold font-mono font-bold shrink-0">#${p.number}</span>
-                  <span class="text-xs sm:text-sm font-medium text-slate-200 truncate">${p.name}</span>
-                </div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badgeClass}">${p.pos || '-'}</span>
-              </div>
-            `;
-          })
-          .join('');
+        list.forEach(({ p, idx }) => {
+          const isSwapSelected = swapSourceIndex === idx;
+          const itemDiv = document.createElement('div');
+          itemDiv.className = `bg-lucero-dark p-2 rounded-lg border ${
+            isSwapSelected ? 'border-lucero-cyan ring-2 ring-lucero-cyan/40' : 'border-lucero-border'
+          } flex justify-between items-center gap-2 cursor-pointer hover:border-lucero-gold transition`;
+          itemDiv.addEventListener('click', () => handleRosterClick(idx));
+
+          const leftDiv = document.createElement('div');
+          leftDiv.className = 'flex items-center gap-2 min-w-0';
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'text-xs text-lucero-gold font-mono font-bold shrink-0';
+          numSpan.textContent = `#${p.number}`;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'text-xs sm:text-sm font-medium text-slate-200 truncate';
+          nameSpan.textContent = p.name;
+
+          leftDiv.appendChild(numSpan);
+          leftDiv.appendChild(nameSpan);
+
+          const posSpan = document.createElement('span');
+          posSpan.className = `text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badgeClass}`;
+          posSpan.textContent = p.pos || '-';
+
+          itemDiv.appendChild(leftDiv);
+          itemDiv.appendChild(posSpan);
+          container.appendChild(itemDiv);
+        });
       };
 
       renderGroupList('bench-list-container', 'bench', 'ベンチ選手なし', 'text-lucero-gold bg-lucero-accent');
@@ -1286,10 +1372,21 @@
       const container = document.getElementById(containerId);
       const row = document.createElement('div');
       row.className = 'relative flex items-center w-full';
-      row.innerHTML = `
-        <input type="text" value="${escapeHtmlAttr(initialValue)}" placeholder="${placeholderText}" class="w-full bg-lucero-dark border border-lucero-border rounded-lg pl-3 pr-10 py-2 text-sm text-slate-200" />
-        <button type="button" onclick="this.parentElement.remove()" class="admin-only-btn absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
-      `;
+
+      const inputEl = document.createElement('input');
+      inputEl.type = 'text';
+      inputEl.value = initialValue;
+      inputEl.placeholder = placeholderText;
+      inputEl.className = 'w-full bg-lucero-dark border border-lucero-border rounded-lg pl-3 pr-10 py-2 text-sm text-slate-200';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'admin-only-btn absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => row.remove());
+
+      row.appendChild(inputEl);
+      row.appendChild(delBtn);
       container.appendChild(row);
     }
 
@@ -1297,11 +1394,27 @@
       const container = document.getElementById('schedule-rows');
       const row = document.createElement('div');
       row.className = 'bg-lucero-dark/60 p-2.5 rounded-xl border border-lucero-border flex items-center gap-2 relative';
-      row.innerHTML = `
-        <input type="time" value="${escapeHtmlAttr(timeVal)}" class="bg-lucero-dark border border-lucero-border rounded px-2 py-1.5 text-xs text-slate-200 w-24 shrink-0" />
-        <input type="text" value="${escapeHtmlAttr(textVal)}" placeholder="例: 会場到着・ピッチ確認" class="flex-1 bg-lucero-dark border border-lucero-border rounded px-2.5 py-1.5 text-xs text-slate-200 min-w-0 pr-8" />
-        <button type="button" onclick="this.parentElement.remove()" class="admin-only-btn absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
-      `;
+
+      const timeInput = document.createElement('input');
+      timeInput.type = 'time';
+      timeInput.value = timeVal;
+      timeInput.className = 'bg-lucero-dark border border-lucero-border rounded px-2 py-1.5 text-xs text-slate-200 w-24 shrink-0';
+
+      const textInput = document.createElement('input');
+      textInput.type = 'text';
+      textInput.value = textVal;
+      textInput.placeholder = '例: 会場到着・ピッチ確認';
+      textInput.className = 'flex-1 bg-lucero-dark border border-lucero-border rounded px-2.5 py-1.5 text-xs text-slate-200 min-w-0 pr-8';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'admin-only-btn absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => row.remove());
+
+      row.appendChild(timeInput);
+      row.appendChild(textInput);
+      row.appendChild(delBtn);
       container.appendChild(row);
     }
 
@@ -1311,47 +1424,85 @@
 
       const tr = document.createElement('tr');
       tr.className = 'bg-lucero-dark/40 hover:bg-lucero-dark/70 transition';
-      tr.innerHTML = `
-        <td class="p-2">
-          <input type="text" value="${escapeHtmlAttr(staffData.name || '')}" placeholder="スタッフ名" class="staff-name w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
-        </td>
-        <td class="p-2">
-          <input type="text" value="${escapeHtmlAttr(staffData.before || '')}" placeholder="試合前（受付・アップ等）" class="staff-before w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
-        </td>
-        <td class="p-2">
-          <input type="text" value="${escapeHtmlAttr(staffData.during || '')}" placeholder="試合中（ベンチ・分析・記録等）" class="staff-during w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
-        </td>
-        <td class="p-2">
-          <input type="text" value="${escapeHtmlAttr(staffData.after || '')}" placeholder="試合後（片付け・振り返り等）" class="staff-after w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
-        </td>
-        <td class="p-2 text-center admin-only-btn">
-          <button type="button" class="btn-remove-staff w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
-        </td>
-      `;
+
+      const makeTdInput = (clsName, placeholder, val, extraCls = '') => {
+        const td = document.createElement('td');
+        td.className = 'p-2';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = val;
+        inp.placeholder = placeholder;
+        inp.className = `${clsName} w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200 ${extraCls}`;
+        td.appendChild(inp);
+        return { td, inp };
+      };
+
+      const dName = makeTdInput('staff-name', 'スタッフ名', staffData.name || '');
+      const dBefore = makeTdInput('staff-before', '試合前（受付・アップ等）', staffData.before || '');
+      const dDuring = makeTdInput('staff-during', '試合中（ベンチ・分析・記録等）', staffData.during || '');
+      const dAfter = makeTdInput('staff-after', '試合後（片付け・振り返り等）', staffData.after || '');
+
+      const dDelTd = document.createElement('td');
+      dDelTd.className = 'p-2 text-center admin-only-btn';
+      const dDelBtn = document.createElement('button');
+      dDelBtn.type = 'button';
+      dDelBtn.className = 'btn-remove-staff w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition';
+      dDelBtn.textContent = '✕';
+      dDelTd.appendChild(dDelBtn);
+
+      tr.appendChild(dName.td);
+      tr.appendChild(dBefore.td);
+      tr.appendChild(dDuring.td);
+      tr.appendChild(dAfter.td);
+      tr.appendChild(dDelTd);
 
       const card = document.createElement('div');
       card.className = 'bg-lucero-dark/60 border border-lucero-border rounded-xl p-3.5 space-y-2.5';
-      card.innerHTML = `
-        <div class="flex items-center gap-2">
-          <div class="flex-1">
-            <label class="block text-[11px] font-bold text-lucero-cyan mb-1">スタッフ名</label>
-            <input type="text" value="${escapeHtmlAttr(staffData.name || '')}" placeholder="スタッフ名" class="staff-name w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 text-sm font-bold text-slate-100" />
-          </div>
-          <button type="button" class="btn-remove-staff admin-only-btn mt-5 w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition shrink-0">✕</button>
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 mb-1">試合前</label>
-          <input type="text" value="${escapeHtmlAttr(staffData.before || '')}" placeholder="試合前（受付・アップ等）" class="staff-before w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 mb-1">試合中</label>
-          <input type="text" value="${escapeHtmlAttr(staffData.during || '')}" placeholder="試合中（ベンチ・分析・記録等）" class="staff-during w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-400 mb-1">試合後</label>
-          <input type="text" value="${escapeHtmlAttr(staffData.after || '')}" placeholder="試合後（片付け・振り返り等）" class="staff-after w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200" />
-        </div>
-      `;
+
+      const topDiv = document.createElement('div');
+      topDiv.className = 'flex items-center gap-2';
+
+      const nameWrap = document.createElement('div');
+      nameWrap.className = 'flex-1';
+      const nameLbl = document.createElement('label');
+      nameLbl.className = 'block text-[11px] font-bold text-lucero-cyan mb-1';
+      nameLbl.textContent = 'スタッフ名';
+      const mNameInp = document.createElement('input');
+      mNameInp.type = 'text';
+      mNameInp.value = staffData.name || '';
+      mNameInp.placeholder = 'スタッフ名';
+      mNameInp.className = 'staff-name w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 text-sm font-bold text-slate-100';
+      nameWrap.appendChild(nameLbl);
+      nameWrap.appendChild(mNameInp);
+
+      const mDelBtn = document.createElement('button');
+      mDelBtn.type = 'button';
+      mDelBtn.className = 'btn-remove-staff admin-only-btn mt-5 w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition shrink-0';
+      mDelBtn.textContent = '✕';
+
+      topDiv.appendChild(nameWrap);
+      topDiv.appendChild(mDelBtn);
+      card.appendChild(topDiv);
+
+      const makeMobileField = (labelText, clsName, placeholder, val) => {
+        const wrap = document.createElement('div');
+        const lbl = document.createElement('label');
+        lbl.className = 'block text-[11px] font-semibold text-slate-400 mb-1';
+        lbl.textContent = labelText;
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = val;
+        inp.placeholder = placeholder;
+        inp.className = `${clsName} w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200`;
+        wrap.appendChild(lbl);
+        wrap.appendChild(inp);
+        card.appendChild(wrap);
+        return inp;
+      };
+
+      const mBeforeInp = makeMobileField('試合前', 'staff-before', '試合前（受付・アップ等）', staffData.before || '');
+      const mDuringInp = makeMobileField('試合中', 'staff-during', '試合中（ベンチ・分析・記録等）', staffData.during || '');
+      const mAfterInp = makeMobileField('試合後', 'staff-after', '試合後（片付け・振り返り等）', staffData.after || '');
 
       const syncFields = (sourceEl, targetEl) => {
         sourceEl.addEventListener('input', () => {
@@ -1359,21 +1510,21 @@
         });
       };
 
-      syncFields(tr.querySelector('.staff-name'), card.querySelector('.staff-name'));
-      syncFields(card.querySelector('.staff-name'), tr.querySelector('.staff-name'));
-      syncFields(tr.querySelector('.staff-before'), card.querySelector('.staff-before'));
-      syncFields(card.querySelector('.staff-before'), tr.querySelector('.staff-before'));
-      syncFields(tr.querySelector('.staff-during'), card.querySelector('.staff-during'));
-      syncFields(card.querySelector('.staff-during'), tr.querySelector('.staff-during'));
-      syncFields(tr.querySelector('.staff-after'), card.querySelector('.staff-after'));
-      syncFields(card.querySelector('.staff-after'), tr.querySelector('.staff-after'));
+      syncFields(dName.inp, mNameInp);
+      syncFields(mNameInp, dName.inp);
+      syncFields(dBefore.inp, mBeforeInp);
+      syncFields(mBeforeInp, dBefore.inp);
+      syncFields(dDuring.inp, mDuringInp);
+      syncFields(mDuringInp, dDuring.inp);
+      syncFields(dAfter.inp, mAfterInp);
+      syncFields(mAfterInp, dAfter.inp);
 
       const removePair = () => {
         tr.remove();
         card.remove();
       };
-      tr.querySelector('.btn-remove-staff').addEventListener('click', removePair);
-      card.querySelector('.btn-remove-staff').addEventListener('click', removePair);
+      dDelBtn.addEventListener('click', removePair);
+      mDelBtn.addEventListener('click', removePair);
 
       desktopTbody.appendChild(tr);
       mobileContainer.appendChild(card);
@@ -1768,15 +1919,6 @@
       const d = new Date(isoStr);
       if (Number.isNaN(d.getTime())) return isoStr;
       return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    function escapeHtmlAttr(str) {
-      return String(str || '')
-        .replace(/&/g, '&')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''')
-        .replace(/</g, '<')
-        .replace(/>/g, '>');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
