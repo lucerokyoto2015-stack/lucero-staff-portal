@@ -157,7 +157,7 @@
             <select id="tournament-master-select" onchange="onTournamentSelectChange()" class="flex-1 min-w-0 w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-200 truncate">
               <option value="">マスタ読込中...</option>
             </select>
-            <button type="button" onclick="syncTournamentMasterFromSheet(true)" class="px-2.5 py-2 rounded-lg bg-lucero-accent text-slate-200 border border-lucero-border text-xs font-bold hover:border-lucero-cyan transition shrink-0" title="スプレッドシートから再取得">
+            <button type="button" onclick="syncTournamentMasterFromSheet(true)" class="px-2.5 py-2 rounded-lg bg-lucero-accent text-slate-200 border border-lucero-border text-xs font-bold hover:border-lucero-cyan transition shrink-0" title="GAS経由で再取得">
               ↻
             </button>
             <button type="button" onclick="openTournamentAddModal()" class="admin-only-btn px-2.5 py-2 rounded-lg bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30 transition shrink-0 whitespace-nowrap" title="大会マスタに追加">
@@ -511,7 +511,7 @@
       ENROLLED_PLAYERS: 'lucero_enrolled_players_v1'
     };
 
-    /* 対象スプレッドシート（各種マスタタブ gid=656728507） */
+    /* 大会名マスタ（「各種マスタ」タブ gid=656728507） */
     const MASTER_SPREADSHEET_ID = '11XHVn4MQ13sC2VYjzkK0W-bsqdc8Na857eA9LSFrYU4';
     const MASTER_SHEET_GID = '656728507';
     const MASTER_SHEET_NAME = '各種マスタ';
@@ -687,7 +687,7 @@
       return fallback;
     }
 
-    /* ===== スプレッドシート「各種マスタ」A列から大会名を抽出 ===== */
+    /* ===== GAS経由で「各種マスタ」A列から大会名を取得 ===== */
     function getCachedTournamentMaster() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.TOURNAMENTS);
@@ -712,7 +712,9 @@
       const headerKeywords = new Set(['大会名', '大会', 'tournament', 'tournamentname', 'name', '名称']);
       const result = [];
       rows.forEach((row, idx) => {
-        const cellA = Array.isArray(row) ? row[0] : (row && typeof row === 'object' ? (row['大会名'] ?? row.A ?? Object.values(row)[0]) : row);
+        const cellA = Array.isArray(row)
+          ? row[0]
+          : (row && typeof row === 'object' ? (row['大会名'] ?? row.A ?? Object.values(row)[0]) : row);
         const text = String(cellA ?? '').trim();
         if (!text) return;
         if (idx === 0 && headerKeywords.has(text.toLowerCase())) return;
@@ -721,22 +723,11 @@
       return result;
     }
 
-    function parseCsvFirstColumn(csvText) {
-      const lines = String(csvText || '').split(/\r?\n/);
-      const rows = lines.map((line) => {
-        const trimmed = line.trim();
-        if (!trimmed) return [''];
-        if (trimmed.startsWith('"')) {
-          const match = trimmed.match(/^"((?:[^"]|"")*)"/);
-          return [match ? match[1].replace(/""/g, '"') : trimmed];
-        }
-        return [trimmed.split(',')[0]];
-      });
-      return extractColumnAFromValues(rows);
-    }
-
     async function fetchTournamentsFromGas() {
-      if (typeof GAS_URL !== 'string' || !GAS_URL.trim()) return null;
+      if (typeof GAS_URL !== 'string' || !GAS_URL.trim()) {
+        console.warn('GAS_URL が auth.js に定義されていません。');
+        return null;
+      }
 
       try {
         const url = new URL(GAS_URL);
@@ -744,23 +735,17 @@
         url.searchParams.set('sheet', MASTER_SHEET_NAME);
         url.searchParams.set('spreadsheetId', MASTER_SPREADSHEET_ID);
         url.searchParams.set('gid', MASTER_SHEET_GID);
+
         const res = await fetch(url.toString(), { method: 'GET' });
         if (res.ok) {
           const json = await res.json();
-          if (Array.isArray(json?.tournaments)) {
-            return extractColumnAFromValues(json.tournaments);
-          }
-          if (Array.isArray(json?.data)) {
-            return extractColumnAFromValues(json.data);
-          }
-          if (Array.isArray(json?.values)) {
-            return extractColumnAFromValues(json.values);
-          }
-          if (Array.isArray(json)) {
-            return extractColumnAFromValues(json);
-          }
+          const rawRows = json?.tournaments || json?.data || json?.values || (Array.isArray(json) ? json : null);
+          const extracted = extractColumnAFromValues(rawRows);
+          if (extracted.length > 0) return extracted;
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('GAS GET getMasters failed:', e);
+      }
 
       try {
         const res = await fetch(GAS_URL, {
@@ -770,45 +755,18 @@
             action: 'getMasters',
             sheet: MASTER_SHEET_NAME,
             spreadsheetId: MASTER_SPREADSHEET_ID,
-            gid: MASTER_SHEET_GID,
-            column: 'A'
+            gid: MASTER_SHEET_GID
           })
         });
         if (res.ok) {
           const json = await res.json();
           const rawRows = json?.tournaments || json?.data || json?.values || (Array.isArray(json) ? json : null);
-          if (rawRows) return extractColumnAFromValues(rawRows);
-        }
-      } catch (e) {}
-
-      return null;
-    }
-
-    async function fetchTournamentsDirectFromPublicSheet() {
-      try {
-        const gvizUrl = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:json&gid=${MASTER_SHEET_GID}&range=A:A`;
-        const res = await fetch(gvizUrl);
-        if (res.ok) {
-          const text = await res.text();
-          const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]+)\);?/);
-          if (jsonMatch) {
-            const payload = JSON.parse(jsonMatch[1]);
-            const rows = (payload?.table?.rows || []).map((r) => [r?.c?.[0]?.v ?? '']);
-            const extracted = extractColumnAFromValues(rows);
-            if (extracted.length > 0) return extracted;
-          }
-        }
-      } catch (e) {}
-
-      try {
-        const csvUrl = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/export?format=csv&gid=${MASTER_SHEET_GID}`;
-        const res = await fetch(csvUrl);
-        if (res.ok) {
-          const csvText = await res.text();
-          const extracted = parseCsvFirstColumn(csvText);
+          const extracted = extractColumnAFromValues(rawRows);
           if (extracted.length > 0) return extracted;
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('GAS POST getMasters failed:', e);
+      }
 
       return null;
     }
@@ -818,23 +776,17 @@
       const currentSelected = getSelectedTournamentName();
 
       if (badgeEl) {
-        badgeEl.textContent = 'シート取得中...';
+        badgeEl.textContent = 'マスタ同期中...';
         badgeEl.className = 'text-[10px] font-mono text-lucero-cyan';
       }
 
-      let extracted = await fetchTournamentsFromGas();
-      let sourceLabel = 'GAS同期済';
-
-      if (!extracted || extracted.length === 0) {
-        extracted = await fetchTournamentsDirectFromPublicSheet();
-        sourceLabel = 'シートA列取得済';
-      }
+      const extracted = await fetchTournamentsFromGas();
 
       if (extracted && extracted.length > 0) {
         saveCachedTournamentMaster(extracted);
         renderTournamentOptions(currentSelected || extracted[0]);
         if (badgeEl) {
-          badgeEl.textContent = `${sourceLabel} (${extracted.length}件)`;
+          badgeEl.textContent = `GAS同期済 (${extracted.length}件)`;
           badgeEl.className = 'text-[10px] font-mono text-emerald-300';
         }
         if (showAlertOnDone) {
@@ -848,7 +800,7 @@
           badgeEl.className = 'text-[10px] font-mono text-amber-300';
         }
         if (showAlertOnDone) {
-          alert('スプレッドシートへの直接接続ができなかったため、保存済みキャッシュを表示しています。');
+          alert('GASから大会マスタを取得できませんでした。GAS側の doGet/doPost に action="getMasters" が追加・新バージョンでデプロイされているか確認してください。');
         }
       }
     }
