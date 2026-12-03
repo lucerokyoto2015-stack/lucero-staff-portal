@@ -493,14 +493,14 @@
       return null;
     }
 
-function getRoleFieldId(prefix, roleName, idx) {
+    function getRoleFieldId(prefix, roleName, idx) {
       if (ROLE_KEY_MAP[roleName]) {
         return prefix + "_" + ROLE_KEY_MAP[roleName];
       }
       return prefix + "_role_" + idx;
     }
 
-　　function escapeHtml(str) {
+    function escapeHtml(str) {
       return String(str)
         .replace(/&/g, "&")
         .replace(/</g, "<")
@@ -525,7 +525,7 @@ function getRoleFieldId(prefix, roleName, idx) {
         renderTournamentRoles(prefix);
       });
     }
-   
+
     function renderTournamentRoles(prefix) {
       const tournamentName = document.getElementById(prefix + "Tournament").value;
       const roleConfig = tournamentRateTable[tournamentName] || {};
