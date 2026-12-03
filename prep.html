@@ -204,9 +204,12 @@
       <div class="flex flex-wrap justify-between items-center gap-2 border-b border-lucero-border pb-2">
         <div>
           <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
-          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると「位置入替・グループ移動」または「背番号変更」ができます（管理者のみ）</p>
+          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると「位置入替・グループ移動」または「背番号変更」ができます。一括修正は「背番号一括編集」ボタンから行えます（管理者のみ）</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openBulkJerseyModal()" class="admin-only-btn px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 text-xs font-bold hover:bg-amber-500/30 transition">
+            🔢 背番号一括編集
+          </button>
           <span class="text-xs text-slate-400">システム選択:</span>
           <select id="formation-select" onchange="onFormationChange(this.value)" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1 text-sm text-lucero-cyan font-bold">
             <option value="4-3-3">4-3-3</option>
@@ -413,6 +416,39 @@
     </div>
 
   </main>
+
+  <!-- 背番号一括編集モーダル -->
+  <div id="bulk-jersey-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-2xl w-full space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-lucero-border pb-3 shrink-0">
+        <div>
+          <p class="text-[11px] text-amber-300 font-mono">BULK JERSEY NUMBER EDITOR</p>
+          <h3 class="text-base font-bold text-lucero-gold">背番号リスト・一括修正</h3>
+        </div>
+        <button type="button" onclick="closeBulkJerseyModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-lucero-dark/70 border border-lucero-border rounded-lg px-3 py-2 text-xs shrink-0">
+        <span class="text-slate-300">各選手の背番号を入力し、「一括反映する」を押してください（1〜999）。</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="resetBulkJerseyInputs()" class="px-2.5 py-1 rounded bg-slate-700 text-slate-200 font-bold hover:bg-slate-600 transition">
+            現在の番号に戻す
+          </button>
+        </div>
+      </div>
+
+      <div id="bulk-jersey-list" class="overflow-y-auto flex-1 space-y-2 pr-1"></div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-lucero-border shrink-0">
+        <button type="button" onclick="closeBulkJerseyModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-600">
+          キャンセル
+        </button>
+        <button type="button" onclick="applyBulkJerseyNumbers()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-lucero-gold to-amber-500 text-lucero-dark text-xs font-bold shadow hover:opacity-95 transition">
+          一括反映する
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- 選手アクション選択モーダル（「位置入替・グループ移動」または「背番号変更」） -->
   <div id="player-action-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
@@ -869,6 +905,115 @@
       renderAllRosterViews();
     }
 
+    /* ===== 背番号リスト表示＆一括修正 ===== */
+    function getGroupBadgeInfo(group) {
+      if (group === 'starter') {
+        return { label: 'スタメン', cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' };
+      }
+      if (group === 'bench') {
+        return { label: 'ベンチ', cls: 'bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40' };
+      }
+      return { label: 'メンバー外', cls: 'bg-amber-500/20 text-amber-300 border border-amber-500/40' };
+    }
+
+    function openBulkJerseyModal() {
+      if (!isAdminEditable) return;
+      const listEl = document.getElementById('bulk-jersey-list');
+
+      if (!rosterPlayers || rosterPlayers.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">対象となるメンバーがいません。「名簿読込」を実行してください。</p>';
+      } else {
+        listEl.innerHTML = rosterPlayers
+          .map((p, idx) => {
+            const badge = getGroupBadgeInfo(p.group);
+            return `
+              <div class="bg-lucero-dark/80 border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badge.cls}">${badge.label}</span>
+                  <span class="text-xs font-mono text-slate-400 w-10 shrink-0">${escapeHtmlAttr(p.pos || '-')}</span>
+                  <span class="text-sm font-bold text-slate-100 truncate">${escapeHtmlAttr(p.name)}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs text-slate-400 font-mono">#</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="999"
+                    data-bulk-jersey-index="${idx}"
+                    value="${escapeHtmlAttr(p.number)}"
+                    class="bulk-jersey-input w-20 bg-lucero-card border border-lucero-border focus:border-lucero-cyan rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-lucero-gold text-right"
+                  />
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      const modal = document.getElementById('bulk-jersey-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBulkJerseyModal() {
+      const modal = document.getElementById('bulk-jersey-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+
+    function resetBulkJerseyInputs() {
+      const inputs = document.querySelectorAll('.bulk-jersey-input');
+      inputs.forEach((input) => {
+        const idx = Number(input.getAttribute('data-bulk-jersey-index'));
+        if (rosterPlayers[idx]) {
+          input.value = rosterPlayers[idx].number;
+        }
+      });
+    }
+
+    function applyBulkJerseyNumbers() {
+      if (!isAdminEditable) return;
+      const inputs = Array.from(document.querySelectorAll('.bulk-jersey-input'));
+      const nextNumbers = [];
+
+      for (const input of inputs) {
+        const idx = Number(input.getAttribute('data-bulk-jersey-index'));
+        const val = parseInt(input.value, 10);
+        if (Number.isNaN(val) || val < 1 || val > 999) {
+          const playerName = rosterPlayers[idx]?.name || '選手';
+          alert(`${playerName} の背番号は 1〜999 の整数で入力してください。`);
+          input.focus();
+          return;
+        }
+        nextNumbers.push({ idx, val });
+      }
+
+      const seen = new Map();
+      const duplicates = [];
+      nextNumbers.forEach(({ idx, val }) => {
+        if (seen.has(val)) {
+          duplicates.push(val);
+        } else {
+          seen.set(val, idx);
+        }
+      });
+
+      if (duplicates.length > 0) {
+        const uniqueDups = [...new Set(duplicates)];
+        const proceed = confirm(`背番号 ${uniqueDups.map((n) => `#${n}`).join(', ')} が重複しています。このまま一括反映しますか？`);
+        if (!proceed) return;
+      }
+
+      nextNumbers.forEach(({ idx, val }) => {
+        if (rosterPlayers[idx]) {
+          rosterPlayers[idx].number = val;
+        }
+      });
+
+      closeBulkJerseyModal();
+      renderAllRosterViews();
+    }
+
     function openAllRosterModalForOutMatch() {
       if (!isAdminEditable) return;
       const enrolled = getEnrolledPlayersMaster();
@@ -896,7 +1041,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] text-slate-400">${currentGroupLabel}</span>
-                <button type="button" onclick='assignEnrolledPlayerToOutMatch(${JSON.stringify(ep).replace(/'/g, '&#39;')}, "${fy}", "${cat}")' class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
+                <button type="button" onclick='assignEnrolledPlayerToOutMatch(${JSON.stringify(ep).replace(/'/g, ''')}, "${fy}", "${cat}")' class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
                   追加
                 </button>
               </div>
@@ -1596,10 +1741,10 @@
 
     function escapeHtmlAttr(str) {
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/&/g, '&')
+        .replace(/"/g, '"')
+        .replace(/</g, '<')
+        .replace(/>/g, '>');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
