@@ -204,7 +204,7 @@
       <div class="flex flex-wrap justify-between items-center gap-2 border-b border-lucero-border pb-2">
         <div>
           <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
-          <p class="text-xs text-slate-400 mt-0.5">※選手をタップして選択後、別の選手または枠をタップすると入れ替え・割当ができます（管理者のみ）</p>
+          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると「位置入替・移動」または「背番号変更」ができます（管理者のみ）</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs text-slate-400">システム選択:</span>
@@ -225,9 +225,14 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 bg-lucero-dark/40 p-4 rounded-xl border border-lucero-border space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-sm font-bold text-lucero-cyan">スタメン配置 (ピッチプレビュー)</h3>
-            <span id="selection-hint" class="text-xs text-slate-400">選択中: なし</span>
+            <div class="flex items-center gap-2">
+              <span id="selection-hint" class="text-xs text-slate-400">位置入替待機: なし</span>
+              <button type="button" id="btn-cancel-swap" onclick="cancelSwapSelection()" class="hidden px-2 py-0.5 rounded bg-slate-700 text-[11px] font-bold text-slate-200 hover:bg-slate-600">
+                入替解除
+              </button>
+            </div>
           </div>
 
           <!-- ピッチ全体にバランスよく配置 -->
@@ -247,25 +252,17 @@
           <div>
             <div class="flex justify-between items-center mb-2">
               <h3 class="text-sm font-bold text-lucero-cyan">ベンチメンバー (最大9名)</h3>
-              <button type="button" onclick="addNewPlayer('bench')" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-2 py-0.5 rounded text-xs font-bold">+ 追加</button>
+              <button type="button" onclick="openBenchFromOutMatchModal()" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-lucero-cyan/30 transition">+ メンバー外から追加</button>
             </div>
-            <div id="bench-list-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[120px] max-h-[240px] overflow-y-auto"></div>
+            <div id="bench-list-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[140px] max-h-[280px] overflow-y-auto"></div>
           </div>
 
           <div>
             <div class="flex justify-between items-center mb-2">
               <h3 class="text-sm font-bold text-amber-400">メンバー外（帯同）</h3>
-              <button type="button" onclick="addNewPlayer('out-match')" class="admin-only-btn bg-amber-400/20 text-amber-400 border border-amber-500/40 px-2 py-0.5 rounded text-xs font-bold">+ 追加</button>
+              <button type="button" onclick="openAllRosterModalForOutMatch()" class="admin-only-btn bg-amber-400/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-amber-400/30 transition">+ 在籍選手から追加</button>
             </div>
-            <div id="out-match-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[60px] max-h-[150px] overflow-y-auto"></div>
-          </div>
-
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <h3 class="text-sm font-bold text-rose-400">リスト外（不帯同）</h3>
-              <button type="button" onclick="addNewPlayer('out-list')" class="admin-only-btn bg-rose-400/20 text-rose-400 border border-rose-500/40 px-2 py-0.5 rounded text-xs font-bold">+ 追加</button>
-            </div>
-            <div id="out-list-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[60px] max-h-[150px] overflow-y-auto"></div>
+            <div id="out-match-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[90px] max-h-[220px] overflow-y-auto"></div>
           </div>
         </div>
       </div>
@@ -380,15 +377,16 @@
       <div id="schedule-rows" class="space-y-2.5"></div>
     </section>
 
-    <!-- 7. スタッフの役割（4列構成: スタッフ名 | 試合前 | 試合中 | 試合後） -->
+    <!-- 7. スタッフの役割（PC: 横4列テーブル / スマホ: 上部に名前・下に試合前/試合中/試合後） -->
     <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
       <div class="flex justify-between items-center border-b border-lucero-border pb-2">
         <h2 class="text-base font-bold text-lucero-gold">7. スタッフの役割</h2>
         <button type="button" onclick="addStaffRow()" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-3 py-1 rounded text-xs font-bold">+ スタッフ追加</button>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[760px] text-left border-collapse">
+      <!-- PC表示 (md以上) -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-lucero-border text-xs font-bold text-lucero-cyan bg-lucero-dark/60">
               <th class="py-2.5 px-3 w-[18%]">スタッフ名</th>
@@ -398,20 +396,12 @@
               <th class="py-2.5 px-2 w-[6%] text-center admin-only-btn">削除</th>
             </tr>
           </thead>
-          <tbody id="staff-role-tbody" class="divide-y divide-lucero-border/60 text-sm"></tbody>
+          <tbody id="staff-role-tbody-desktop" class="divide-y divide-lucero-border/60 text-sm"></tbody>
         </table>
       </div>
-    </section>
 
-    <!-- 8. 修正履歴ログ（閲覧可能） -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-3">
-      <div class="flex items-center justify-between border-b border-lucero-border pb-2">
-        <h2 class="text-base font-bold text-lucero-gold">8. 修正履歴ログ (修正履歴ログ)</h2>
-        <span id="audit-count" class="text-xs text-slate-400 font-mono">0件</span>
-      </div>
-      <div id="audit-log-list" class="space-y-2 max-h-[220px] overflow-y-auto text-xs">
-        <p class="text-slate-500">履歴はまだありません</p>
-      </div>
+      <!-- スマホ表示 (md未満: 上部にスタッフ名、その下に試合前・試合中・試合後) -->
+      <div id="staff-role-cards-mobile" class="md:hidden space-y-3"></div>
     </section>
 
     <!-- アクションフッター -->
@@ -426,6 +416,66 @@
     </div>
 
   </main>
+
+  <!-- 選手アクション選択モーダル（「位置入替・移動」または「背番号変更」） -->
+  <div id="player-action-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-sm w-full space-y-4">
+      <div class="border-b border-lucero-border pb-2">
+        <p class="text-[11px] text-lucero-cyan font-mono">選手操作メニュー</p>
+        <h3 id="player-action-title" class="text-base font-bold text-lucero-gold mt-0.5">#10 藤原 蓮</h3>
+      </div>
+
+      <div class="space-y-2.5">
+        <button type="button" onclick="startSwapFromModal()" class="w-full py-2.5 px-4 rounded-lg bg-lucero-cyan text-lucero-dark font-bold text-sm hover:opacity-90 transition text-left flex items-center justify-between">
+          <span>🔄 位置入替・グループ移動</span>
+          <span class="text-xs">次の選手を選択</span>
+        </button>
+
+        <div class="bg-lucero-dark/70 border border-lucero-border rounded-lg p-3 space-y-2">
+          <label class="block text-xs font-bold text-lucero-gold">🔢 背番号変更</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="modal-jersey-number-input" min="1" max="999" class="w-24 bg-lucero-card border border-lucero-border rounded-lg px-3 py-1.5 text-sm font-mono font-bold text-lucero-cyan" />
+            <button type="button" onclick="applyJerseyNumberChange()" class="flex-1 py-1.5 px-3 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition">
+              番号を確定
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closePlayerActionModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 在籍全選手から「メンバー外」へ追加モーダル -->
+  <div id="all-roster-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-lg w-full space-y-4">
+      <div class="flex items-center justify-between border-b border-lucero-border pb-2">
+        <h3 class="text-base font-bold text-amber-400">在籍全選手から「メンバー外（帯同）」へ追加</h3>
+        <button type="button" onclick="closeAllRosterModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">追加する在籍選手を選択してください（現在スタメン・ベンチの選手も選択するとメンバー外へ移動します）。</p>
+      <div id="all-roster-candidate-list" class="space-y-2 max-h-[320px] overflow-y-auto pr-1"></div>
+      <div class="flex justify-end pt-2">
+        <button type="button" onclick="closeAllRosterModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「メンバー外」リストから「ベンチ」へ追加モーダル -->
+  <div id="out-match-to-bench-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4">
+      <div class="flex items-center justify-between border-b border-lucero-border pb-2">
+        <h3 class="text-base font-bold text-lucero-cyan">メンバー外から「ベンチ」へ追加</h3>
+        <button type="button" onclick="closeOutMatchToBenchModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <div id="out-match-candidate-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
+      <div class="flex justify-end pt-2">
+        <button type="button" onclick="closeOutMatchToBenchModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 大会マスタ追加モーダル -->
   <div id="tournament-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
@@ -474,7 +524,7 @@
       PREPS: 'lucero_match_preps_v1',
       TOURNAMENTS: 'lucero_tournament_master_v1',
       LOGS: 'lucero_audit_logs_v1',
-      PLAYERS: 'lucero_player_master_v1'
+      ENROLLED_PLAYERS: 'lucero_enrolled_players_v1'
     };
 
     const DEFAULT_TOURNAMENTS = [
@@ -502,7 +552,10 @@
         { playerId: 'P-1412', grade: '中2', defaultTeam: 'U-14', number: 12, name: '井上 拓海', pos: 'GK', active: true },
         { playerId: 'P-1413', grade: '中2', defaultTeam: 'U-14', number: 13, name: '清水 湊斗', pos: 'DF', active: true },
         { playerId: 'P-1414', grade: '中2', defaultTeam: 'U-14', number: 14, name: '山口 碧', pos: 'MF', active: true },
-        { playerId: 'P-1415', grade: '中2', defaultTeam: 'U-14', number: 15, name: '斎藤 陽向', pos: 'FW', active: true }
+        { playerId: 'P-1415', grade: '中2', defaultTeam: 'U-14', number: 15, name: '斎藤 陽向', pos: 'FW', active: true },
+        { playerId: 'P-1416', grade: '中2', defaultTeam: 'U-14', number: 16, name: '田中 翔太', pos: 'DF', active: true },
+        { playerId: 'P-1417', grade: '中2', defaultTeam: 'U-14', number: 17, name: '鈴木 暖人', pos: 'MF', active: true },
+        { playerId: 'P-1418', grade: '中2', defaultTeam: 'U-14', number: 18, name: '高橋 悠斗', pos: 'FW', active: true }
       ]
     };
 
@@ -562,7 +615,8 @@
     let currentCreatedMeta = { createdById: '', createdByName: '', createdAt: '' };
     let currentSystem = '4-3-3';
     let rosterPlayers = [];
-    let selectedRosterIndex = null;
+    let swapSourceIndex = null;
+    let actionTargetIndex = null;
 
     function canEditPrep() {
       if (window.LuceroAuth && typeof window.LuceroAuth.canEditPrep === 'function') {
@@ -608,6 +662,19 @@
         bannerText.textContent = '一般スタッフ・閲覧アカウントのため閲覧専用です。入力・メンバー入替・保存はできません。';
         rootEl.classList.add('readonly-locked');
       }
+    }
+
+    function getEnrolledPlayersMaster() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.ENROLLED_PLAYERS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      const fallback = Object.values(DEFAULT_PLAYERS_BY_YEAR_CAT).flat();
+      localStorage.setItem(STORAGE_KEYS.ENROLLED_PLAYERS, JSON.stringify(fallback));
+      return fallback;
     }
 
     function getTournamentMaster() {
@@ -707,15 +774,18 @@
 
     function buildDefaultRoster(fiscalYear, category) {
       const key = `${fiscalYear}:${category}`;
-      const baseList = DEFAULT_PLAYERS_BY_YEAR_CAT[key] || DEFAULT_PLAYERS_BY_YEAR_CAT['2026:U-14'];
+      const baseList = DEFAULT_PLAYERS_BY_YEAR_CAT[key] || getEnrolledPlayersMaster();
       const slotPosList = FORMATION_TEMPLATES[currentSystem].flat();
 
       return baseList.map((p, idx) => {
-        let group = 'bench';
+        let group = 'out-match';
         let assignedPos = p.pos;
         if (idx < 11) {
           group = 'starter';
           assignedPos = slotPosList[idx] || p.pos;
+        } else if (idx < 15) {
+          group = 'bench';
+          assignedPos = 'SUB';
         }
         return {
           playerId: p.playerId,
@@ -724,7 +794,7 @@
           number: p.number,
           name: p.name,
           pos: assignedPos,
-          group: group,
+          group,
           active: p.active !== false
         };
       });
@@ -735,7 +805,8 @@
       const fy = document.getElementById('fiscal-year-select').value;
       const cat = document.getElementById('team-category-select').value;
       rosterPlayers = buildDefaultRoster(fy, cat);
-      selectedRosterIndex = null;
+      swapSourceIndex = null;
+      actionTargetIndex = null;
       renderAllRosterViews();
     }
 
@@ -744,7 +815,8 @@
       const fy = document.getElementById('fiscal-year-select').value;
       const cat = document.getElementById('team-category-select').value;
       rosterPlayers = buildDefaultRoster(fy, cat);
-      selectedRosterIndex = null;
+      swapSourceIndex = null;
+      actionTargetIndex = null;
       renderAllRosterViews();
     }
 
@@ -757,26 +829,12 @@
           p.pos = slotPosList[idx];
         }
       });
-      selectedRosterIndex = null;
+      swapSourceIndex = null;
       renderAllRosterViews();
     }
 
-    function addNewPlayer(targetGroup) {
-      if (!isAdminEditable) return;
-      const fy = document.getElementById('fiscal-year-select').value;
-      const cat = document.getElementById('team-category-select').value;
-      const nextNum = rosterPlayers.reduce((max, p) => Math.max(max, Number(p.number) || 0), 0) + 1;
-      const idx = rosterPlayers.length + 1;
-      rosterPlayers.push({
-        playerId: `P-${fy}-${cat}-${idx}`,
-        playerGrade: `${fy}年度`,
-        defaultTeam: cat,
-        number: nextNum,
-        name: `選手 ${nextNum}`,
-        pos: targetGroup === 'starter' ? 'MF' : 'SUB',
-        group: targetGroup,
-        active: true
-      });
+    function cancelSwapSelection() {
+      swapSourceIndex = null;
       renderAllRosterViews();
     }
 
@@ -784,41 +842,201 @@
       if (!isAdminEditable) return;
       if (index < 0 || index >= rosterPlayers.length) return;
 
-      if (selectedRosterIndex === null) {
-        selectedRosterIndex = index;
+      if (swapSourceIndex !== null) {
+        if (swapSourceIndex === index) {
+          swapSourceIndex = null;
+          renderAllRosterViews();
+          return;
+        }
+        const pA = rosterPlayers[swapSourceIndex];
+        const pB = rosterPlayers[index];
+        const tempGroup = pA.group;
+        const tempPos = pA.pos;
+        pA.group = pB.group;
+        pA.pos = pB.pos;
+        pB.group = tempGroup;
+        pB.pos = tempPos;
+        swapSourceIndex = null;
         renderAllRosterViews();
         return;
       }
 
-      if (selectedRosterIndex === index) {
-        selectedRosterIndex = null;
-        renderAllRosterViews();
-        return;
-      }
+      actionTargetIndex = index;
+      const target = rosterPlayers[index];
+      document.getElementById('player-action-title').textContent = `#${target.number} ${target.name} (${target.pos})`;
+      document.getElementById('modal-jersey-number-input').value = target.number;
+      const modal = document.getElementById('player-action-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
 
-      const pA = rosterPlayers[selectedRosterIndex];
-      const pB = rosterPlayers[index];
+    function closePlayerActionModal() {
+      actionTargetIndex = null;
+      const modal = document.getElementById('player-action-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
 
-      const tempGroup = pA.group;
-      const tempPos = pA.pos;
-      pA.group = pB.group;
-      pA.pos = pB.pos;
-      pB.group = tempGroup;
-      pB.pos = tempPos;
-
-      selectedRosterIndex = null;
+    function startSwapFromModal() {
+      if (actionTargetIndex === null) return;
+      swapSourceIndex = actionTargetIndex;
+      closePlayerActionModal();
       renderAllRosterViews();
+    }
+
+    function applyJerseyNumberChange() {
+      if (actionTargetIndex === null || !rosterPlayers[actionTargetIndex]) return;
+      const rawNum = parseInt(document.getElementById('modal-jersey-number-input').value, 10);
+      if (Number.isNaN(rawNum) || rawNum < 1 || rawNum > 999) {
+        alert('1〜999の背番号を入力してください。');
+        return;
+      }
+      rosterPlayers[actionTargetIndex].number = rawNum;
+      closePlayerActionModal();
+      renderAllRosterViews();
+    }
+
+    function openAllRosterModalForOutMatch() {
+      if (!isAdminEditable) return;
+      const enrolled = getEnrolledPlayersMaster();
+      const fy = document.getElementById('fiscal-year-select').value;
+      const cat = document.getElementById('team-category-select').value;
+      const container = document.getElementById('all-roster-candidate-list');
+
+      container.innerHTML = enrolled
+        .map((ep) => {
+          const existing = rosterPlayers.find((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
+          const currentGroupLabel = existing
+            ? existing.group === 'starter'
+              ? '現在: スタメン'
+              : existing.group === 'bench'
+              ? '現在: ベンチ'
+              : '現在: メンバー外'
+            : '未割当';
+
+          return `
+            <div class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-xs font-mono text-lucero-gold font-bold">#${ep.number}</span>
+                <span class="text-sm font-bold text-slate-100 ml-1.5">${ep.name}</span>
+                <span class="text-[11px] text-slate-400 ml-2">${ep.grade || ''} / ${ep.pos || ''}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] text-slate-400">${currentGroupLabel}</span>
+                <button type="button" onclick='assignEnrolledPlayerToOutMatch(${JSON.stringify(ep).replace(/'/g, ''')}, "${fy}", "${cat}")' class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
+                  追加
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const modal = document.getElementById('all-roster-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAllRosterModal() {
+      const modal = document.getElementById('all-roster-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+
+    function assignEnrolledPlayerToOutMatch(ep, fy, cat) {
+      if (!isAdminEditable) return;
+      const idx = rosterPlayers.findIndex((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
+      if (idx >= 0) {
+        rosterPlayers[idx].group = 'out-match';
+      } else {
+        rosterPlayers.push({
+          playerId: ep.playerId || `P-${Date.now()}`,
+          playerGrade: ep.grade || `${fy}年度`,
+          defaultTeam: ep.defaultTeam || cat,
+          number: ep.number,
+          name: ep.name,
+          pos: ep.pos || 'MF',
+          group: 'out-match',
+          active: true
+        });
+      }
+      renderAllRosterViews();
+      openAllRosterModalForOutMatch();
+    }
+
+    function openBenchFromOutMatchModal() {
+      if (!isAdminEditable) return;
+      const benchCount = rosterPlayers.filter((p) => p.group === 'bench').length;
+      if (benchCount >= 9) {
+        alert('ベンチメンバーは最大9名までです。');
+        return;
+      }
+
+      const outMatchList = rosterPlayers
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => p.group === 'out-match');
+
+      const container = document.getElementById('out-match-candidate-list');
+      if (outMatchList.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">メンバー外（帯同）の選手がいません。先に「+ 在籍選手から追加」からメンバー外へ追加してください。</p>';
+      } else {
+        container.innerHTML = outMatchList
+          .map(
+            ({ p, idx }) => `
+            <div class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-mono text-lucero-gold font-bold">#${p.number}</span>
+                <span class="text-sm font-bold text-slate-100 ml-1.5">${p.name}</span>
+                <span class="text-[11px] text-slate-400 ml-2">${p.pos || ''}</span>
+              </div>
+              <button type="button" onclick="moveOutMatchToBench(${idx})" class="px-2.5 py-1 rounded bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30">
+                ベンチへ追加
+              </button>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      const modal = document.getElementById('out-match-to-bench-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOutMatchToBenchModal() {
+      const modal = document.getElementById('out-match-to-bench-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+
+    function moveOutMatchToBench(index) {
+      if (!isAdminEditable || !rosterPlayers[index]) return;
+      const benchCount = rosterPlayers.filter((p) => p.group === 'bench').length;
+      if (benchCount >= 9) {
+        alert('ベンチメンバーは最大9名までです。');
+        return;
+      }
+      rosterPlayers[index].group = 'bench';
+      if (!rosterPlayers[index].pos || rosterPlayers[index].pos === 'GK') {
+        rosterPlayers[index].pos = 'SUB';
+      }
+      renderAllRosterViews();
+      openBenchFromOutMatchModal();
     }
 
     function renderAllRosterViews() {
       const hintEl = document.getElementById('selection-hint');
-      if (selectedRosterIndex !== null && rosterPlayers[selectedRosterIndex]) {
-        const sp = rosterPlayers[selectedRosterIndex];
-        hintEl.textContent = `選択中: #${sp.number} ${sp.name} (${sp.group})`;
+      const cancelBtn = document.getElementById('btn-cancel-swap');
+
+      if (swapSourceIndex !== null && rosterPlayers[swapSourceIndex]) {
+        const sp = rosterPlayers[swapSourceIndex];
+        hintEl.textContent = `入替元: #${sp.number} ${sp.name}（相手をタップ）`;
         hintEl.className = 'text-xs text-lucero-cyan font-bold';
+        cancelBtn.classList.remove('hidden');
       } else {
-        hintEl.textContent = '選択中: なし';
+        hintEl.textContent = '位置入替待機: なし';
         hintEl.className = 'text-xs text-slate-400';
+        cancelBtn.classList.add('hidden');
       }
 
       renderPitchBoard();
@@ -846,20 +1064,20 @@
 
           if (p) {
             const globalIdx = rosterPlayers.indexOf(p);
-            const isSelected = selectedRosterIndex === globalIdx;
+            const isSwapSelected = swapSourceIndex === globalIdx;
             slotEl.onclick = () => handleRosterClick(globalIdx);
-            slotEl.className = `flex flex-col items-center cursor-pointer transition transform hover:scale-105 ${isSelected ? 'scale-110 drop-shadow-[0_0_12px_rgba(0,242,254,0.9)]' : ''}`;
+            slotEl.className = `flex flex-col items-center cursor-pointer transition transform hover:scale-105 ${isSwapSelected ? 'scale-110 drop-shadow-[0_0_12px_rgba(0,242,254,0.95)]' : ''}`;
             slotEl.innerHTML = `
               <div class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-lg border ${
                 isGK
                   ? 'bg-amber-500 text-slate-950 border-amber-300'
                   : 'bg-gradient-to-tr from-blue-900 via-blue-700 to-[#00f2fe] text-white border-lucero-cyan/60'
-              } ${isSelected ? 'ring-4 ring-lucero-cyan' : ''}">
+              } ${isSwapSelected ? 'ring-4 ring-lucero-cyan' : ''}">
                 <span class="text-[9px] leading-none opacity-80">${p.pos || slotPos}</span>
                 <span class="text-xs sm:text-sm font-mono leading-tight">${p.number}</span>
               </div>
               <div class="mt-1 bg-lucero-dark/95 border ${
-                isSelected ? 'border-lucero-cyan text-lucero-cyan' : 'border-lucero-border text-slate-100'
+                isSwapSelected ? 'border-lucero-cyan text-lucero-cyan' : 'border-lucero-border text-slate-100'
               } px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-bold text-center shadow whitespace-nowrap">
                 ${p.name}
               </div>
@@ -895,13 +1113,13 @@
 
         container.innerHTML = list
           .map(({ p, idx }) => {
-            const isSelected = selectedRosterIndex === idx;
+            const isSwapSelected = swapSourceIndex === idx;
             return `
               <div onclick="handleRosterClick(${idx})" class="bg-lucero-dark p-2 rounded-lg border ${
-                isSelected ? 'border-lucero-cyan ring-2 ring-lucero-cyan/40' : 'border-lucero-border'
+                isSwapSelected ? 'border-lucero-cyan ring-2 ring-lucero-cyan/40' : 'border-lucero-border'
               } flex justify-between items-center gap-2 cursor-pointer hover:border-lucero-gold transition">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-xs text-lucero-gold font-mono shrink-0">#${p.number}</span>
+                  <span class="text-xs text-lucero-gold font-mono font-bold shrink-0">#${p.number}</span>
                   <span class="text-xs sm:text-sm font-medium text-slate-200 truncate">${p.name}</span>
                 </div>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badgeClass}">${p.pos || '-'}</span>
@@ -913,7 +1131,6 @@
 
       renderGroupList('bench-list-container', 'bench', 'ベンチ選手なし', 'text-lucero-gold bg-lucero-accent');
       renderGroupList('out-match-container', 'out-match', 'メンバー外（帯同）なし', 'text-amber-300 bg-amber-500/15');
-      renderGroupList('out-list-container', 'out-list', 'リスト外（不帯同）なし', 'text-rose-300 bg-rose-500/15');
     }
 
     function addAnalysisRow(containerId, placeholderText, initialValue = '') {
@@ -940,9 +1157,11 @@
     }
 
     function addStaffRow(staffData = { name: '', before: '', during: '', after: '' }) {
-      const tbody = document.getElementById('staff-role-tbody');
+      const desktopTbody = document.getElementById('staff-role-tbody-desktop');
+      const mobileContainer = document.getElementById('staff-role-cards-mobile');
+
       const tr = document.createElement('tr');
-      tr.className = 'bg-lucero-dark/40 hover:bg-lucero-dark/70 transition';
+      tr.className = 'staff-role-entry bg-lucero-dark/40 hover:bg-lucero-dark/70 transition';
       tr.innerHTML = `
         <td class="p-2">
           <input type="text" value="${escapeHtmlAttr(staffData.name || '')}" placeholder="スタッフ名" class="staff-name w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
@@ -957,10 +1176,70 @@
           <input type="text" value="${escapeHtmlAttr(staffData.after || '')}" placeholder="試合後（片付け・振り返り等）" class="staff-after w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
         </td>
         <td class="p-2 text-center admin-only-btn">
-          <button type="button" onclick="this.closest('tr').remove()" class="w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
+          <button type="button" class="btn-remove-staff w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
         </td>
       `;
-      tbody.appendChild(tr);
+
+      const card = document.createElement('div');
+      card.className = 'staff-role-entry bg-lucero-dark/60 border border-lucero-border rounded-xl p-3.5 space-y-2.5';
+      card.innerHTML = `
+        <div class="flex items-center gap-2">
+          <div class="flex-1">
+            <label class="block text-[11px] font-bold text-lucero-cyan mb-1">スタッフ名</label>
+            <input type="text" value="${escapeHtmlAttr(staffData.name || '')}" placeholder="スタッフ名" class="staff-name w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 text-sm font-bold text-slate-100" />
+          </div>
+          <button type="button" class="btn-remove-staff admin-only-btn mt-5 w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded text-xs font-bold hover:bg-rose-500/30 transition shrink-0">✕</button>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">試合前</label>
+          <input type="text" value="${escapeHtmlAttr(staffData.before || '')}" placeholder="試合前（受付・アップ等）" class="staff-before w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">試合中</label>
+          <input type="text" value="${escapeHtmlAttr(staffData.during || '')}" placeholder="試合中（ベンチ・分析・記録等）" class="staff-during w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">試合後</label>
+          <input type="text" value="${escapeHtmlAttr(staffData.after || '')}" placeholder="試合後（片付け・振り返り等）" class="staff-after w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200" />
+        </div>
+      `;
+
+      const syncFields = (sourceEl, targetEl) => {
+        sourceEl.addEventListener('input', () => {
+          targetEl.value = sourceEl.value;
+        });
+      };
+
+      syncFields(tr.querySelector('.staff-name'), card.querySelector('.staff-name'));
+      syncFields(card.querySelector('.staff-name'), tr.querySelector('.staff-name'));
+      syncFields(tr.querySelector('.staff-before'), card.querySelector('.staff-before'));
+      syncFields(card.querySelector('.staff-before'), tr.querySelector('.staff-before'));
+      syncFields(tr.querySelector('.staff-during'), card.querySelector('.staff-during'));
+      syncFields(card.querySelector('.staff-during'), tr.querySelector('.staff-during'));
+      syncFields(tr.querySelector('.staff-after'), card.querySelector('.staff-after'));
+      syncFields(card.querySelector('.staff-after'), tr.querySelector('.staff-after'));
+
+      const removePair = () => {
+        tr.remove();
+        card.remove();
+      };
+      tr.querySelector('.btn-remove-staff').addEventListener('click', removePair);
+      card.querySelector('.btn-remove-staff').addEventListener('click', removePair);
+
+      desktopTbody.appendChild(tr);
+      mobileContainer.appendChild(card);
+    }
+
+    function collectStaffRolesFromDom() {
+      const rows = Array.from(document.querySelectorAll('#staff-role-tbody-desktop tr'));
+      return rows
+        .map((tr) => ({
+          staffName: tr.querySelector('.staff-name')?.value.trim() || '',
+          beforeMatch: tr.querySelector('.staff-before')?.value.trim() || '',
+          duringMatch: tr.querySelector('.staff-during')?.value.trim() || '',
+          afterMatch: tr.querySelector('.staff-after')?.value.trim() || ''
+        }))
+        .filter((s) => s.staffName || s.beforeMatch || s.duringMatch || s.afterMatch);
     }
 
     function collectPrepPayload() {
@@ -975,20 +1254,17 @@
         .map((el) => el.value.trim())
         .filter(Boolean);
 
-      const scheduleJson = Array.from(document.querySelectorAll('#schedule-rows > div')).map((row) => {
-        const inputs = row.querySelectorAll('input');
-        return {
-          time: inputs[0] ? inputs[0].value : '',
-          note: inputs[1] ? inputs[1].value.trim() : ''
-        };
-      }).filter((item) => item.time || item.note);
+      const scheduleJson = Array.from(document.querySelectorAll('#schedule-rows > div'))
+        .map((row) => {
+          const inputs = row.querySelectorAll('input');
+          return {
+            time: inputs[0] ? inputs[0].value : '',
+            note: inputs[1] ? inputs[1].value.trim() : ''
+          };
+        })
+        .filter((item) => item.time || item.note);
 
-      const staffRoleJson = Array.from(document.querySelectorAll('#staff-role-tbody tr')).map((tr) => ({
-        staffName: tr.querySelector('.staff-name')?.value.trim() || '',
-        beforeMatch: tr.querySelector('.staff-before')?.value.trim() || '',
-        duringMatch: tr.querySelector('.staff-during')?.value.trim() || '',
-        afterMatch: tr.querySelector('.staff-after')?.value.trim() || ''
-      })).filter((s) => s.staffName || s.beforeMatch || s.duringMatch || s.afterMatch);
+      const staffRoleJson = collectStaffRolesFromDom();
 
       const isNewRecord = !currentPrepId;
       const prepId = currentPrepId || `PREP-${Date.now()}`;
@@ -1062,11 +1338,14 @@
       document.getElementById('formation-select').value = currentSystem;
 
       if (Array.isArray(prep.lineupJson) && prep.lineupJson.length > 0) {
-        rosterPlayers = prep.lineupJson;
+        rosterPlayers = prep.lineupJson.map((p) => ({
+          ...p,
+          group: p.group === 'out-list' ? 'out-match' : p.group
+        }));
       } else {
         rosterPlayers = buildDefaultRoster(prep.fiscalYear || '2026', prep.teamCategory || 'U-14');
       }
-      selectedRosterIndex = null;
+      swapSourceIndex = null;
       renderAllRosterViews();
 
       const tac = prep.tacticsJson || {};
@@ -1106,8 +1385,8 @@
         addScheduleRow('09:00', '会場到着');
       }
 
-      const staffTbody = document.getElementById('staff-role-tbody');
-      staffTbody.innerHTML = '';
+      document.getElementById('staff-role-tbody-desktop').innerHTML = '';
+      document.getElementById('staff-role-cards-mobile').innerHTML = '';
       if (Array.isArray(prep.staffRoleJson) && prep.staffRoleJson.length > 0) {
         prep.staffRoleJson.forEach((st) => {
           addStaffRow({
@@ -1122,7 +1401,6 @@
       }
 
       updateAuditMetaDisplay(prep);
-      renderAuditLogsForCurrentPrep();
       updateMatchLinks(prep.prepId);
     }
 
@@ -1178,35 +1456,6 @@
         loggedAt: new Date().toISOString()
       });
       saveAllAuditLogs(logs);
-      renderAuditLogsForCurrentPrep();
-    }
-
-    function renderAuditLogsForCurrentPrep() {
-      const container = document.getElementById('audit-log-list');
-      const countEl = document.getElementById('audit-count');
-      const logs = getAllAuditLogs().filter((l) => !currentPrepId || l.targetId === currentPrepId);
-
-      countEl.textContent = `${logs.length}件`;
-      if (logs.length === 0) {
-        container.innerHTML = '<p class="text-slate-500">この試合準備の修正履歴はまだありません</p>';
-        return;
-      }
-
-      container.innerHTML = logs
-        .map(
-          (l) => `
-          <div class="bg-lucero-dark/70 border border-lucero-border rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold text-lucero-cyan">[${l.actionType}]</span>
-              <span class="text-slate-200 font-semibold ml-1">${l.summary}</span>
-            </div>
-            <div class="text-[11px] text-slate-400 font-mono">
-              ${l.actorName} (${l.actorRole}) · ${formatShortDate(l.loggedAt)}
-            </div>
-          </div>
-        `
-        )
-        .join('');
     }
 
     function refreshPrepDropdowns() {
@@ -1426,7 +1675,6 @@
       addStaffRow();
 
       refreshPrepDropdowns();
-      renderAuditLogsForCurrentPrep();
 
       const params = new URLSearchParams(window.location.search);
       const queryPrepId = params.get('prepId');
