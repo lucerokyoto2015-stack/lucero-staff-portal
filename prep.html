@@ -57,12 +57,12 @@
 
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <div id="session-badge" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs flex items-center gap-2">
-        <span id="session-user-label" class="font-bold text-slate-200">読み込み中...</span>
+        <span id="session-user-label" class="font-bold text-slate-200">確認中...</span>
         <span id="session-role-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-700 text-slate-300">-</span>
       </div>
 
-      <button type="button" onclick="openRoleSwitcherModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-lucero-accent border border-lucero-border text-slate-200 hover:border-lucero-cyan transition">
-        ログイン切替
+      <button type="button" onclick="logoutPortal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-lucero-accent border border-lucero-border text-slate-200 hover:border-rose-400 transition">
+        ログアウト
       </button>
 
       <a id="link-to-match" href="match.html" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-lucero-cyan text-lucero-dark hover:opacity-90 transition shadow">
@@ -204,7 +204,7 @@
       <div class="flex flex-wrap justify-between items-center gap-2 border-b border-lucero-border pb-2">
         <div>
           <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
-          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると「位置入替・移動」または「背番号変更」ができます（管理者のみ）</p>
+          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると「位置入替・グループ移動」または「背番号変更」ができます（管理者のみ）</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs text-slate-400">システム選択:</span>
@@ -384,7 +384,6 @@
         <button type="button" onclick="addStaffRow()" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-3 py-1 rounded text-xs font-bold">+ スタッフ追加</button>
       </div>
 
-      <!-- PC表示 (md以上) -->
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
@@ -400,7 +399,6 @@
         </table>
       </div>
 
-      <!-- スマホ表示 (md未満: 上部にスタッフ名、その下に試合前・試合中・試合後) -->
       <div id="staff-role-cards-mobile" class="md:hidden space-y-3"></div>
     </section>
 
@@ -417,7 +415,7 @@
 
   </main>
 
-  <!-- 選手アクション選択モーダル（「位置入替・移動」または「背番号変更」） -->
+  <!-- 選手アクション選択モーダル（「位置入替・グループ移動」または「背番号変更」） -->
   <div id="player-action-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
     <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-sm w-full space-y-4">
       <div class="border-b border-lucero-border pb-2">
@@ -488,32 +486,6 @@
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeTournamentAddModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">キャンセル</button>
         <button type="button" onclick="confirmAddTournament()" class="px-4 py-2 rounded-lg bg-lucero-cyan text-lucero-dark text-xs font-bold">マスタに追加</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ログイン・権限切替モーダル -->
-  <div id="role-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4">
-      <h3 class="text-base font-bold text-lucero-gold">ユーザー・権限切替</h3>
-      <p class="text-xs text-slate-400">ポータルセッション未反映時のテスト・切替用です。管理者（admin）のみ編集・保存が可能です。</p>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">スタッフ氏名</label>
-          <input type="text" id="auth-input-name" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">権限ロール</label>
-          <select id="auth-input-role" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-            <option value="admin">管理者スタッフ (admin / 編集可)</option>
-            <option value="staff">一般スタッフ (staff / 閲覧のみ)</option>
-            <option value="adult_player">社会人メンバー (adult_player / 閲覧のみ)</option>
-          </select>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeRoleSwitcherModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
-        <button type="button" onclick="applyRoleSwitch()" class="px-4 py-2 rounded-lg bg-lucero-gold text-lucero-dark text-xs font-bold">反映する</button>
       </div>
     </div>
   </div>
@@ -618,28 +590,23 @@
     let swapSourceIndex = null;
     let actionTargetIndex = null;
 
-    function canEditPrep() {
-      if (window.LuceroAuth && typeof window.LuceroAuth.canEditPrep === 'function') {
-        return window.LuceroAuth.canEditPrep(currentSession);
-      }
-      return currentSession && currentSession.role === 'admin';
-    }
-
-    function getSessionSafe() {
-      if (window.LuceroAuth && typeof window.LuceroAuth.getSession === 'function') {
-        return window.LuceroAuth.getSession();
-      }
-      return {
-        userId: 'U-ADMIN-01',
-        name: '監督・管理者',
-        role: 'admin',
-        isAdult: true
-      };
-    }
-
     function initSessionAndPermissions() {
-      currentSession = getSessionSafe();
-      isAdminEditable = canEditPrep();
+      const portalUser = typeof requireAuth === 'function'
+        ? requireAuth({ requireAdmin: false })
+        : (typeof getLoginUser === 'function' ? getLoginUser() : null);
+
+      if (!portalUser) return false;
+
+      currentSession = {
+        userId: portalUser.id || 'UNKNOWN',
+        name: portalUser.name || 'スタッフ',
+        role: portalUser.role || 'staff',
+        rawRole: portalUser.rawRole || ''
+      };
+
+      isAdminEditable = typeof isAdminUser === 'function'
+        ? isAdminUser(portalUser)
+        : currentSession.role === 'admin' || currentSession.rawRole === '管理者';
 
       const nameEl = document.getElementById('session-user-label');
       const roleEl = document.getElementById('session-role-badge');
@@ -647,21 +614,23 @@
       const bannerText = document.getElementById('permission-banner-text');
       const rootEl = document.getElementById('prep-root');
 
-      nameEl.textContent = `${currentSession.name || 'ユーザー'} (${currentSession.userId || '-'})`;
+      nameEl.textContent = `${currentSession.name} (${currentSession.userId})`;
 
       if (isAdminEditable) {
-        roleEl.textContent = '管理者 / 編集可';
+        roleEl.textContent = currentSession.rawRole || '管理者';
         roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
         bannerInner.className = 'rounded-xl border px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
         bannerText.textContent = '管理者権限でログイン中：試合前準備の入力・メンバー編成・保存が可能です。';
         rootEl.classList.remove('readonly-locked');
       } else {
-        roleEl.textContent = '閲覧専用 (READ ONLY)';
+        roleEl.textContent = `${currentSession.rawRole || 'スタッフ'} / 閲覧のみ`;
         roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
         bannerInner.className = 'rounded-xl border px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/15 border-amber-500/50 text-amber-200';
-        bannerText.textContent = '一般スタッフ・閲覧アカウントのため閲覧専用です。入力・メンバー入替・保存はできません。';
+        bannerText.textContent = '一般スタッフアカウントのため閲覧専用です。入力・メンバー入替・保存はできません。';
         rootEl.classList.add('readonly-locked');
       }
+
+      return true;
     }
 
     function getEnrolledPlayersMaster() {
@@ -1161,7 +1130,7 @@
       const mobileContainer = document.getElementById('staff-role-cards-mobile');
 
       const tr = document.createElement('tr');
-      tr.className = 'staff-role-entry bg-lucero-dark/40 hover:bg-lucero-dark/70 transition';
+      tr.className = 'bg-lucero-dark/40 hover:bg-lucero-dark/70 transition';
       tr.innerHTML = `
         <td class="p-2">
           <input type="text" value="${escapeHtmlAttr(staffData.name || '')}" placeholder="スタッフ名" class="staff-name w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-sm text-slate-200" />
@@ -1181,7 +1150,7 @@
       `;
 
       const card = document.createElement('div');
-      card.className = 'staff-role-entry bg-lucero-dark/60 border border-lucero-border rounded-xl p-3.5 space-y-2.5';
+      card.className = 'bg-lucero-dark/60 border border-lucero-border rounded-xl p-3.5 space-y-2.5';
       card.innerHTML = `
         <div class="flex items-center gap-2">
           <div class="flex-1">
@@ -1244,8 +1213,8 @@
 
     function collectPrepPayload() {
       const nowIso = new Date().toISOString();
-      const actorId = currentSession.userId || 'UNKNOWN';
-      const actorName = currentSession.name || '不明';
+      const actorId = currentSession?.userId || 'UNKNOWN';
+      const actorName = currentSession?.name || '不明';
 
       const keyPlayers = Array.from(document.querySelectorAll('#key-player-rows input'))
         .map((el) => el.value.trim())
@@ -1448,9 +1417,9 @@
         targetType: '試合前準備',
         targetId,
         actionType,
-        actorId: currentSession.userId || 'UNKNOWN',
-        actorName: currentSession.name || '不明',
-        actorRole: currentSession.role || 'staff',
+        actorId: currentSession?.userId || 'UNKNOWN',
+        actorName: currentSession?.name || '不明',
+        actorRole: currentSession?.role || 'staff',
         summary,
         snapshotJson: snapshotObj,
         loggedAt: new Date().toISOString()
@@ -1577,14 +1546,19 @@
       );
 
       let gasSynced = false;
-      if (window.LuceroAuth && typeof window.LuceroAuth.postToGas === 'function') {
+      if (typeof GAS_URL === 'string' && GAS_URL.trim()) {
         try {
-          await window.LuceroAuth.postToGas({
-            action: 'savePrep',
-            sheet: '試合前準備',
-            data: payload
+          const res = await fetch(GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'savePrep',
+              sheet: '試合前準備',
+              user: currentSession,
+              data: payload
+            })
           });
-          gasSynced = true;
+          if (res.ok) gasSynced = true;
         } catch (err) {
           console.warn('GAS sync skipped/failed:', err);
         }
@@ -1609,42 +1583,6 @@
       document.getElementById('footer-to-match').href = targetUrl;
     }
 
-    function openRoleSwitcherModal() {
-      document.getElementById('auth-input-name').value = currentSession.name || '';
-      document.getElementById('auth-input-role').value = currentSession.role || 'staff';
-      const modal = document.getElementById('role-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeRoleSwitcherModal() {
-      const modal = document.getElementById('role-modal');
-      modal.classList.remove('flex');
-      modal.classList.add('hidden');
-    }
-
-    function applyRoleSwitch() {
-      const nameVal = document.getElementById('auth-input-name').value.trim() || 'スタッフ';
-      const roleVal = document.getElementById('auth-input-role').value;
-      const nextSession = {
-        ...(currentSession || {}),
-        userId: currentSession?.userId || (roleVal === 'admin' ? 'U-ADMIN-01' : 'U-STAFF-01'),
-        name: nameVal,
-        role: roleVal,
-        isAdult: roleVal === 'adult_player' || roleVal === 'admin'
-      };
-
-      if (window.LuceroAuth && typeof window.LuceroAuth.setSession === 'function') {
-        window.LuceroAuth.setSession(nextSession);
-      } else {
-        sessionStorage.setItem('lucero_session', JSON.stringify(nextSession));
-      }
-
-      initSessionAndPermissions();
-      renderAllRosterViews();
-      closeRoleSwitcherModal();
-    }
-
     function formatShortDate(isoStr) {
       if (!isoStr) return '-';
       const d = new Date(isoStr);
@@ -1661,7 +1599,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      initSessionAndPermissions();
+      if (!initSessionAndPermissions()) return;
+
       renderTournamentOptions('都道府県リーグ 1部');
 
       const fy = document.getElementById('fiscal-year-select').value;
