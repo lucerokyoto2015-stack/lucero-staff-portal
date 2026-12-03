@@ -57,7 +57,7 @@
 
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <div id="session-badge" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs flex items-center gap-2">
-        <span id="session-user-label" class="font-bold text-slate-200">確認中...</span>
+        <span id="session-user-label" class="font-bold text-slate-200">未ログイン</span>
         <span id="session-role-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-700 text-slate-300">-</span>
       </div>
 
@@ -73,7 +73,7 @@
 
   <div id="permission-banner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
     <div id="permission-banner-inner" class="rounded-xl border px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/40 text-amber-300">
-      <span id="permission-banner-text">権限状態を確認しています...</span>
+      <span id="permission-banner-text">ログイン状態を確認しています...</span>
       <span id="save-status-text" class="text-xs font-mono text-slate-300">未保存</span>
     </div>
   </div>
@@ -235,7 +235,6 @@
             </div>
           </div>
 
-          <!-- ピッチ全体にバランスよく配置 -->
           <div class="relative w-full aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-[#0e3b23] via-[#114b2c] to-[#0e3b23] rounded-2xl border-2 border-emerald-400/40 p-4 shadow-inner overflow-hidden flex flex-col justify-between select-none">
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
               <div class="w-full h-px bg-white/20 absolute"></div>
@@ -591,21 +590,26 @@
     let actionTargetIndex = null;
 
     function initSessionAndPermissions() {
-      const portalUser = typeof requireAuth === 'function'
-        ? requireAuth({ requireAdmin: false })
-        : (typeof getLoginUser === 'function' ? getLoginUser() : null);
+      const user = typeof getLoginUser === 'function' ? getLoginUser() : null;
 
-      if (!portalUser) return false;
+      if (!user) {
+        if (typeof requireAuth === 'function') {
+          requireAuth({ requireAdmin: false });
+        } else {
+          window.location.replace('./index.html');
+        }
+        return false;
+      }
 
       currentSession = {
-        userId: portalUser.id || 'UNKNOWN',
-        name: portalUser.name || 'スタッフ',
-        role: portalUser.role || 'staff',
-        rawRole: portalUser.rawRole || ''
+        userId: user.id || 'UNKNOWN',
+        name: user.name || 'スタッフ',
+        role: user.role || 'staff',
+        rawRole: user.rawRole || ''
       };
 
       isAdminEditable = typeof isAdminUser === 'function'
-        ? isAdminUser(portalUser)
+        ? isAdminUser(user)
         : currentSession.role === 'admin' || currentSession.rawRole === '管理者';
 
       const nameEl = document.getElementById('session-user-label');
@@ -892,7 +896,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] text-slate-400">${currentGroupLabel}</span>
-                <button type="button" onclick='assignEnrolledPlayerToOutMatch(${JSON.stringify(ep).replace(/'/g, ''')}, "${fy}", "${cat}")' class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
+                <button type="button" onclick='assignEnrolledPlayerToOutMatch(${JSON.stringify(ep).replace(/'/g, '&#39;')}, "${fy}", "${cat}")' class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
                   追加
                 </button>
               </div>
@@ -1592,10 +1596,10 @@
 
     function escapeHtmlAttr(str) {
       return String(str || '')
-        .replace(/&/g, '&')
-        .replace(/"/g, '"')
-        .replace(/</g, '<')
-        .replace(/>/g, '>');
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
