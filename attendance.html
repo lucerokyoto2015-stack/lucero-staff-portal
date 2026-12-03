@@ -493,14 +493,14 @@
       return null;
     }
 
-    function getRoleFieldId(prefix, roleName, idx) {
+function getRoleFieldId(prefix, roleName, idx) {
       if (ROLE_KEY_MAP[roleName]) {
         return prefix + "_" + ROLE_KEY_MAP[roleName];
       }
       return prefix + "_role_" + idx;
     }
 
-  function escapeHtml(str) {
+    function escapeHtml(str) {
       return String(str)
         .replace(/&/g, "&")
         .replace(/</g, "<")
@@ -518,6 +518,13 @@
           .map(function(name) {
             return '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + "</option>";
           })
+          .join("");
+        if (prevValue && tournamentNames.indexOf(prevValue) !== -1) {
+          selectEl.value = prevValue;
+        }
+        renderTournamentRoles(prefix);
+      });
+    }
           .join("");
         if (prevValue && tournamentNames.indexOf(prevValue) !== -1) {
           selectEl.value = prevValue;
