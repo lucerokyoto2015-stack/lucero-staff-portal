@@ -525,14 +525,7 @@ function getRoleFieldId(prefix, roleName, idx) {
         renderTournamentRoles(prefix);
       });
     }
-          .join("");
-        if (prevValue && tournamentNames.indexOf(prevValue) !== -1) {
-          selectEl.value = prevValue;
-        }
-        renderTournamentRoles(prefix);
-      });
-    }
-
+   
     function renderTournamentRoles(prefix) {
       const tournamentName = document.getElementById(prefix + "Tournament").value;
       const roleConfig = tournamentRateTable[tournamentName] || {};
