@@ -622,6 +622,7 @@
     let currentCreatedMeta = { createdById: '', createdByName: '', createdAt: '' };
     let currentSystem = '4-3-3';
     let rosterPlayers = [];
+    let enrolledPlayersCache = [];
     let swapSourceIndex = null;
     let actionTargetIndex = null;
 
@@ -1016,13 +1017,13 @@
 
     function openAllRosterModalForOutMatch() {
       if (!isAdminEditable) return;
-      const enrolled = getEnrolledPlayersMaster();
+      enrolledPlayersCache = getEnrolledPlayersMaster();
       const fy = document.getElementById('fiscal-year-select').value;
       const cat = document.getElementById('team-category-select').value;
       const container = document.getElementById('all-roster-candidate-list');
 
-      container.innerHTML = enrolled
-        .map((ep) => {
+      container.innerHTML = enrolledPlayersCache
+        .map((ep, epIdx) => {
           const existing = rosterPlayers.find((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
           const currentGroupLabel = existing
             ? existing.group === 'starter'
@@ -1035,13 +1036,13 @@
           return `
             <div class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <span class="text-xs font-mono text-lucero-gold font-bold">#${ep.number}</span>
-                <span class="text-sm font-bold text-slate-100 ml-1.5">${ep.name}</span>
-                <span class="text-[11px] text-slate-400 ml-2">${ep.grade || ''} / ${ep.pos || ''}</span>
+                <span class="text-xs font-mono text-lucero-gold font-bold">#${escapeHtmlAttr(ep.number)}</span>
+                <span class="text-sm font-bold text-slate-100 ml-1.5">${escapeHtmlAttr(ep.name)}</span>
+                <span class="text-[11px] text-slate-400 ml-2">${escapeHtmlAttr(ep.grade || '')} / ${escapeHtmlAttr(ep.pos || '')}</span>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] text-slate-400">${currentGroupLabel}</span>
-                <button type="button" onclick='assignEnrolledPlayerToOutMatch(${JSON.stringify(ep).replace(/'/g, ''')}, "${fy}", "${cat}")' class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
+                <button type="button" onclick="assignEnrolledPlayerToOutMatchByIndex(${epIdx}, '${escapeHtmlAttr(fy)}', '${escapeHtmlAttr(cat)}')" class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
                   追加
                 </button>
               </div>
@@ -1061,14 +1062,16 @@
       modal.classList.add('hidden');
     }
 
-    function assignEnrolledPlayerToOutMatch(ep, fy, cat) {
+    function assignEnrolledPlayerToOutMatchByIndex(epIdx, fy, cat) {
       if (!isAdminEditable) return;
+      const ep = enrolledPlayersCache[epIdx];
+      if (!ep) return;
       const idx = rosterPlayers.findIndex((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
       if (idx >= 0) {
         rosterPlayers[idx].group = 'out-match';
       } else {
         rosterPlayers.push({
-          playerId: ep.playerId || `P-${Date.now()}`,
+          playerId: ep.playerId || `P-${Date.now()}-${epIdx}`,
           playerGrade: ep.grade || `${fy}年度`,
           defaultTeam: ep.defaultTeam || cat,
           number: ep.number,
@@ -1743,6 +1746,7 @@
       return String(str || '')
         .replace(/&/g, '&')
         .replace(/"/g, '"')
+        .replace(/'/g, ''')
         .replace(/</g, '<')
         .replace(/>/g, '>');
     }
