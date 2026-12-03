@@ -150,7 +150,7 @@
 
         <div class="sm:col-span-2 lg:col-span-2 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <label class="block text-xs font-semibold text-slate-400">大会名（各種マスタ A列抽出）</label>
+            <label class="block text-xs font-semibold text-slate-400">大会名</label>
             <span id="tournament-sync-badge" class="text-[10px] font-mono text-slate-400">マスタ読込中...</span>
           </div>
           <div class="flex items-stretch gap-1.5 w-full min-w-0">
@@ -786,7 +786,7 @@
         saveCachedTournamentMaster(extracted);
         renderTournamentOptions(currentSelected || extracted[0]);
         if (badgeEl) {
-          badgeEl.textContent = `GAS同期済 (${extracted.length}件)`;
+          badgeEl.textContent = `同期済 (${extracted.length}件)`;
           badgeEl.className = 'text-[10px] font-mono text-emerald-300';
         }
         if (showAlertOnDone) {
