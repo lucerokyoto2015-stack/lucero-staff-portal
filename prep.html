@@ -161,7 +161,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-400 mb-1">チーム区分</label>
-          <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-lucero-cyan font-bold">
+          <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-bold">
             <option value="U-15">U-15</option>
             <option value="U-14" selected>U-14</option>
             <option value="U-13">U-13</option>
@@ -1040,7 +1040,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] text-slate-400">${currentGroupLabel}</span>
-                <button type="button" onclick="assignEnrolledPlayerToOutMatchByIndex(${epIdx})" class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
+                <button type="button" data-ep-index="${epIdx}" class="btn-add-out-match px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
                   追加
                 </button>
               </div>
@@ -1048,6 +1048,13 @@
           `;
         })
         .join('');
+
+      container.querySelectorAll('.btn-add-out-match').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const epIdx = Number(btn.getAttribute('data-ep-index'));
+          assignEnrolledPlayerToOutMatchByIndex(epIdx);
+        });
+      });
 
       const modal = document.getElementById('all-roster-modal');
       modal.classList.remove('hidden');
