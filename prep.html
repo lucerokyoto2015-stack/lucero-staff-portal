@@ -1018,8 +1018,6 @@
     function openAllRosterModalForOutMatch() {
       if (!isAdminEditable) return;
       enrolledPlayersCache = getEnrolledPlayersMaster();
-      const fy = document.getElementById('fiscal-year-select').value;
-      const cat = document.getElementById('team-category-select').value;
       const container = document.getElementById('all-roster-candidate-list');
 
       container.innerHTML = enrolledPlayersCache
@@ -1042,7 +1040,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] text-slate-400">${currentGroupLabel}</span>
-                <button type="button" onclick="assignEnrolledPlayerToOutMatchByIndex(${epIdx}, '${escapeHtmlAttr(fy)}', '${escapeHtmlAttr(cat)}')" class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
+                <button type="button" onclick="assignEnrolledPlayerToOutMatchByIndex(${epIdx})" class="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30">
                   追加
                 </button>
               </div>
@@ -1062,10 +1060,13 @@
       modal.classList.add('hidden');
     }
 
-    function assignEnrolledPlayerToOutMatchByIndex(epIdx, fy, cat) {
+    function assignEnrolledPlayerToOutMatchByIndex(epIdx) {
       if (!isAdminEditable) return;
       const ep = enrolledPlayersCache[epIdx];
       if (!ep) return;
+      const fy = document.getElementById('fiscal-year-select').value;
+      const cat = document.getElementById('team-category-select').value;
+
       const idx = rosterPlayers.findIndex((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
       if (idx >= 0) {
         rosterPlayers[idx].group = 'out-match';
