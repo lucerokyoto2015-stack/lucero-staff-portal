@@ -81,7 +81,7 @@
 
   <main id="prep-root" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-6">
 
-    <!-- 修正④: モード・作成方法の選択欄をスマホ幅に自動調整 -->
+    <!-- モード・作成方法の選択欄 -->
     <section class="bg-lucero-card p-4 rounded-xl border border-lucero-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full lg:flex-1 min-w-0">
         <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto min-w-0">
@@ -149,10 +149,17 @@
         </div>
 
         <div class="sm:col-span-2 lg:col-span-2 min-w-0">
-          <label class="block text-xs font-semibold text-slate-400 mb-1">大会名（マスタ選択・追加・自由入力）</label>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-xs font-semibold text-slate-400">大会名（各種マスタ A列抽出）</label>
+            <span id="tournament-sync-badge" class="text-[10px] font-mono text-slate-400">マスタ読込中...</span>
+          </div>
           <div class="flex items-stretch gap-1.5 w-full min-w-0">
             <select id="tournament-master-select" onchange="onTournamentSelectChange()" class="flex-1 min-w-0 w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-200 truncate">
+              <option value="">マスタ読込中...</option>
             </select>
+            <button type="button" onclick="syncTournamentMasterFromSheet(true)" class="px-2.5 py-2 rounded-lg bg-lucero-accent text-slate-200 border border-lucero-border text-xs font-bold hover:border-lucero-cyan transition shrink-0" title="スプレッドシートから再取得">
+              ↻
+            </button>
             <button type="button" onclick="openTournamentAddModal()" class="admin-only-btn px-2.5 py-2 rounded-lg bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30 transition shrink-0 whitespace-nowrap" title="大会マスタに追加">
               + 追加
             </button>
@@ -241,7 +248,6 @@
             </div>
           </div>
 
-          <!-- 修正①: スマホでもピッチ全体と全バッジが収まる縮小レイアウト -->
           <div class="relative w-full min-h-[380px] sm:min-h-[540px] bg-gradient-to-b from-[#0f4729] via-[#135632] to-[#0f4729] rounded-2xl border-2 border-emerald-400/35 p-1.5 sm:p-4 shadow-inner overflow-hidden flex flex-col justify-between select-none">
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
               <div class="w-full h-px bg-white/20 absolute"></div>
@@ -486,7 +492,7 @@
     <div class="bg-lucero-card border border-lucero-border p-4 sm:p-6 rounded-xl max-w-md w-full space-y-4">
       <h3 class="text-base font-bold text-lucero-gold">大会マスタへの新規追加</h3>
       <div>
-        <label class="block text-xs font-semibold text-slate-400 mb-1">追加する大会名</label>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">追加する大会名（各種マスタ A列へ反映）</label>
         <input type="text" id="new-tournament-name" placeholder="例: 高円宮杯 JFA U-15サッカーリーグ京都" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" />
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -505,7 +511,12 @@
       ENROLLED_PLAYERS: 'lucero_enrolled_players_v1'
     };
 
-    const DEFAULT_TOURNAMENTS = [
+    /* 対象スプレッドシート（各種マスタタブ gid=656728507） */
+    const MASTER_SPREADSHEET_ID = '11XHVn4MQ13sC2VYjzkK0W-bsqdc8Na857eA9LSFrYU4';
+    const MASTER_SHEET_GID = '656728507';
+    const MASTER_SHEET_NAME = '各種マスタ';
+
+    const FALLBACK_TOURNAMENTS = [
       '都道府県リーグ 1部',
       '高円宮杯 JFA U-15サッカーリーグ京都',
       '京都クラブユースサッカー連盟 チャレンジカップ',
@@ -514,7 +525,6 @@
       'トレーニングマッチ'
     ];
 
-    /* 修正③: U-13 / U-14 / U-15 表記に統一 */
     const DEFAULT_PLAYERS_BY_YEAR_CAT = {
       '2026:U-14': [
         { playerId: 'P-1401', grade: 'U-14', defaultTeam: 'U-14', number: 1, name: '清水 陸', pos: 'GK', active: true },
@@ -677,7 +687,8 @@
       return fallback;
     }
 
-    function getTournamentMaster() {
+    /* ===== スプレッドシート「各種マスタ」A列から大会名を抽出 ===== */
+    function getCachedTournamentMaster() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.TOURNAMENTS);
         if (raw) {
@@ -685,16 +696,165 @@
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
       } catch (e) {}
-      localStorage.setItem(STORAGE_KEYS.TOURNAMENTS, JSON.stringify(DEFAULT_TOURNAMENTS));
-      return [...DEFAULT_TOURNAMENTS];
+      return [...FALLBACK_TOURNAMENTS];
     }
 
-    function saveTournamentMaster(list) {
-      localStorage.setItem(STORAGE_KEYS.TOURNAMENTS, JSON.stringify(list));
+    function saveCachedTournamentMaster(list) {
+      const cleaned = Array.from(new Set(list.map((v) => String(v || '').trim()).filter(Boolean)));
+      if (cleaned.length > 0) {
+        localStorage.setItem(STORAGE_KEYS.TOURNAMENTS, JSON.stringify(cleaned));
+      }
+      return cleaned;
+    }
+
+    function extractColumnAFromValues(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return [];
+      const headerKeywords = new Set(['大会名', '大会', 'tournament', 'tournamentname', 'name', '名称']);
+      const result = [];
+      rows.forEach((row, idx) => {
+        const cellA = Array.isArray(row) ? row[0] : (row && typeof row === 'object' ? (row['大会名'] ?? row.A ?? Object.values(row)[0]) : row);
+        const text = String(cellA ?? '').trim();
+        if (!text) return;
+        if (idx === 0 && headerKeywords.has(text.toLowerCase())) return;
+        if (!result.includes(text)) result.push(text);
+      });
+      return result;
+    }
+
+    function parseCsvFirstColumn(csvText) {
+      const lines = String(csvText || '').split(/\r?\n/);
+      const rows = lines.map((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return [''];
+        if (trimmed.startsWith('"')) {
+          const match = trimmed.match(/^"((?:[^"]|"")*)"/);
+          return [match ? match[1].replace(/""/g, '"') : trimmed];
+        }
+        return [trimmed.split(',')[0]];
+      });
+      return extractColumnAFromValues(rows);
+    }
+
+    async function fetchTournamentsFromGas() {
+      if (typeof GAS_URL !== 'string' || !GAS_URL.trim()) return null;
+
+      try {
+        const url = new URL(GAS_URL);
+        url.searchParams.set('action', 'getMasters');
+        url.searchParams.set('sheet', MASTER_SHEET_NAME);
+        url.searchParams.set('spreadsheetId', MASTER_SPREADSHEET_ID);
+        url.searchParams.set('gid', MASTER_SHEET_GID);
+        const res = await fetch(url.toString(), { method: 'GET' });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.tournaments)) {
+            return extractColumnAFromValues(json.tournaments);
+          }
+          if (Array.isArray(json?.data)) {
+            return extractColumnAFromValues(json.data);
+          }
+          if (Array.isArray(json?.values)) {
+            return extractColumnAFromValues(json.values);
+          }
+          if (Array.isArray(json)) {
+            return extractColumnAFromValues(json);
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'getMasters',
+            sheet: MASTER_SHEET_NAME,
+            spreadsheetId: MASTER_SPREADSHEET_ID,
+            gid: MASTER_SHEET_GID,
+            column: 'A'
+          })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const rawRows = json?.tournaments || json?.data || json?.values || (Array.isArray(json) ? json : null);
+          if (rawRows) return extractColumnAFromValues(rawRows);
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function fetchTournamentsDirectFromPublicSheet() {
+      try {
+        const gvizUrl = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:json&gid=${MASTER_SHEET_GID}&range=A:A`;
+        const res = await fetch(gvizUrl);
+        if (res.ok) {
+          const text = await res.text();
+          const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]+)\);?/);
+          if (jsonMatch) {
+            const payload = JSON.parse(jsonMatch[1]);
+            const rows = (payload?.table?.rows || []).map((r) => [r?.c?.[0]?.v ?? '']);
+            const extracted = extractColumnAFromValues(rows);
+            if (extracted.length > 0) return extracted;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/export?format=csv&gid=${MASTER_SHEET_GID}`;
+        const res = await fetch(csvUrl);
+        if (res.ok) {
+          const csvText = await res.text();
+          const extracted = parseCsvFirstColumn(csvText);
+          if (extracted.length > 0) return extracted;
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function syncTournamentMasterFromSheet(showAlertOnDone = false) {
+      const badgeEl = document.getElementById('tournament-sync-badge');
+      const currentSelected = getSelectedTournamentName();
+
+      if (badgeEl) {
+        badgeEl.textContent = 'シート取得中...';
+        badgeEl.className = 'text-[10px] font-mono text-lucero-cyan';
+      }
+
+      let extracted = await fetchTournamentsFromGas();
+      let sourceLabel = 'GAS同期済';
+
+      if (!extracted || extracted.length === 0) {
+        extracted = await fetchTournamentsDirectFromPublicSheet();
+        sourceLabel = 'シートA列取得済';
+      }
+
+      if (extracted && extracted.length > 0) {
+        saveCachedTournamentMaster(extracted);
+        renderTournamentOptions(currentSelected || extracted[0]);
+        if (badgeEl) {
+          badgeEl.textContent = `${sourceLabel} (${extracted.length}件)`;
+          badgeEl.className = 'text-[10px] font-mono text-emerald-300';
+        }
+        if (showAlertOnDone) {
+          alert(`「${MASTER_SHEET_NAME}」A列から ${extracted.length} 件の大会名を更新しました。`);
+        }
+      } else {
+        const cached = getCachedTournamentMaster();
+        renderTournamentOptions(currentSelected || cached[0] || '');
+        if (badgeEl) {
+          badgeEl.textContent = `キャッシュ表示 (${cached.length}件)`;
+          badgeEl.className = 'text-[10px] font-mono text-amber-300';
+        }
+        if (showAlertOnDone) {
+          alert('スプレッドシートへの直接接続ができなかったため、保存済みキャッシュを表示しています。');
+        }
+      }
     }
 
     function renderTournamentOptions(selectedValue = '') {
-      const list = getTournamentMaster();
+      const list = getCachedTournamentMaster();
       const select = document.getElementById('tournament-master-select');
       const customWrap = document.getElementById('custom-tournament-wrap');
       const customInput = document.getElementById('custom-tournament-input');
@@ -738,6 +898,7 @@
 
     function getSelectedTournamentName() {
       const select = document.getElementById('tournament-master-select');
+      if (!select || !select.value) return '';
       if (select.value === '__CUSTOM__') {
         return document.getElementById('custom-tournament-input').value.trim();
       }
@@ -759,15 +920,36 @@
       modal.classList.add('hidden');
     }
 
-    function confirmAddTournament() {
+    async function confirmAddTournament() {
       if (!isAdminEditable) return;
       const name = document.getElementById('new-tournament-name').value.trim();
       if (!name) return;
-      const list = getTournamentMaster();
+
+      const list = getCachedTournamentMaster();
       if (!list.includes(name)) {
         list.push(name);
-        saveTournamentMaster(list);
+        saveCachedTournamentMaster(list);
       }
+
+      if (typeof GAS_URL === 'string' && GAS_URL.trim()) {
+        try {
+          await fetch(GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'addTournamentMaster',
+              sheet: MASTER_SHEET_NAME,
+              spreadsheetId: MASTER_SPREADSHEET_ID,
+              gid: MASTER_SHEET_GID,
+              tournamentName: name,
+              user: currentSession
+            })
+          });
+        } catch (e) {
+          console.warn('GAS tournament append skipped/failed:', e);
+        }
+      }
+
       renderTournamentOptions(name);
       closeTournamentAddModal();
     }
@@ -837,7 +1019,6 @@
       renderAllRosterViews();
     }
 
-    /* 修正②: 選手情報本体（背番号・氏名・学年区分・ID・在籍状態など）を丸ごと入れ替え、ポジション（役割枠）は各枠のポジションを維持 */
     function swapPlayerEntities(pA, pB) {
       const fieldsA = {
         playerId: pA.playerId,
@@ -1234,7 +1415,6 @@
       renderSidePlayerLists();
     }
 
-    /* 修正①＆③: スマホで全バッジ同一サイズ・全体縮小表示、U-13/U-14/U-15表記 */
     function renderPitchBoard() {
       const container = document.getElementById('formation-slots-container');
       container.innerHTML = '';
@@ -1913,10 +2093,11 @@
       return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       if (!initSessionAndPermissions()) return;
 
-      renderTournamentOptions('都道府県リーグ 1部');
+      const cachedTournaments = getCachedTournamentMaster();
+      renderTournamentOptions(cachedTournaments[0] || '');
 
       const fy = document.getElementById('fiscal-year-select').value;
       const cat = document.getElementById('team-category-select').value;
@@ -1929,6 +2110,8 @@
       addStaffRow();
 
       refreshPrepDropdowns();
+
+      await syncTournamentMasterFromSheet(false);
 
       const params = new URLSearchParams(window.location.search);
       const queryPrepId = params.get('prepId');
