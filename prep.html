@@ -28,6 +28,7 @@
       background-color: #0b1329;
       color: #f8fafc;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: clip;
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0b1329; }
@@ -47,10 +48,10 @@
 <body class="min-h-screen flex flex-col bg-[#0b1329] text-slate-100">
 
   <header class="bg-lucero-card border-b border-lucero-border px-4 py-3 sticky top-0 z-40 flex flex-wrap justify-between items-center gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded bg-gradient-to-tr from-lucero-gold to-lucero-cyan flex items-center justify-center font-bold text-lucero-dark">L</div>
-      <div>
-        <h1 class="text-base sm:text-lg font-bold tracking-wider text-lucero-gold leading-tight">LUCERO MATCH MANAGER</h1>
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded bg-gradient-to-tr from-lucero-gold to-lucero-cyan flex items-center justify-center font-bold text-lucero-dark shrink-0">L</div>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold tracking-wider text-lucero-gold leading-tight truncate">LUCERO MATCH MANAGER</h1>
         <p class="text-[11px] text-slate-400">試合前日準備（PREP）</p>
       </div>
     </div>
@@ -71,43 +72,43 @@
     </div>
   </header>
 
-  <div id="permission-banner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
-    <div id="permission-banner-inner" class="rounded-xl border px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/40 text-amber-300">
-      <span id="permission-banner-text">ログイン状態を確認しています...</span>
-      <span id="save-status-text" class="text-xs font-mono text-slate-300">未保存</span>
+  <div id="permission-banner" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4">
+    <div id="permission-banner-inner" class="rounded-xl border px-3.5 sm:px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/40 text-amber-300">
+      <span id="permission-banner-text" class="min-w-0">ログイン状態を確認しています...</span>
+      <span id="save-status-text" class="text-xs font-mono text-slate-300 shrink-0">未保存</span>
     </div>
   </div>
 
-  <main id="prep-root" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+  <main id="prep-root" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-6">
 
     <!-- モード選択バー -->
     <section class="bg-lucero-card p-4 rounded-xl border border-lucero-border flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <span class="text-sm font-bold text-lucero-cyan">モード:</span>
-        <select id="prep-mode" onchange="handlePrepModeChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm font-bold text-lucero-gold focus:outline-none focus:border-lucero-cyan">
+      <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
+        <span class="text-sm font-bold text-lucero-cyan shrink-0">モード:</span>
+        <select id="prep-mode" onchange="handlePrepModeChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm font-bold text-lucero-gold focus:outline-none focus:border-lucero-cyan max-w-full">
           <option value="new">新規作成</option>
           <option value="edit">作成途中のデータ編集</option>
         </select>
 
-        <div id="new-sub-mode-container" class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400">作成方法:</span>
-            <select id="new-type" onchange="handleNewTypeChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs text-slate-200">
+        <div id="new-sub-mode-container" class="flex flex-wrap items-center gap-3 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="text-xs text-slate-400 shrink-0">作成方法:</span>
+            <select id="new-type" onchange="handleNewTypeChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs text-slate-200 max-w-full">
               <option value="blank">空白ページから作成</option>
               <option value="copy">過去のデータをコピーして編集</option>
             </select>
           </div>
-          <div id="copy-target-container" class="hidden items-center gap-2">
-            <span class="text-xs text-slate-400">コピー元:</span>
-            <select id="copy-source-select" onchange="applyCopySource(this.value)" class="bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+          <div id="copy-target-container" class="hidden flex-wrap items-center gap-2 min-w-0">
+            <span class="text-xs text-slate-400 shrink-0">コピー元:</span>
+            <select id="copy-source-select" onchange="applyCopySource(this.value)" class="bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 max-w-full">
               <option value="">選択してください</option>
             </select>
           </div>
         </div>
 
-        <div id="edit-select-container" class="hidden items-center gap-2">
-          <span class="text-xs text-slate-400">編集データ選択:</span>
-          <select id="edit-prep-select" onchange="loadPrepById(this.value)" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs font-bold text-lucero-gold">
+        <div id="edit-select-container" class="hidden flex-wrap items-center gap-2 min-w-0">
+          <span class="text-xs text-slate-400 shrink-0">編集データ選択:</span>
+          <select id="edit-prep-select" onchange="loadPrepById(this.value)" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs font-bold text-lucero-gold max-w-full">
             <option value="">データを選択</option>
           </select>
         </div>
@@ -126,18 +127,18 @@
     </section>
 
     <!-- 1. 試合基本設定 -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-border pb-2">
         <h2 class="text-base font-bold text-lucero-gold">1. 試合基本設定</h2>
-        <div id="audit-meta-display" class="text-[11px] text-slate-400 font-mono">
+        <div id="audit-meta-display" class="text-[11px] text-slate-400 font-mono break-all">
           作成: - | 更新: -
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">年度 (fiscalYear)</label>
-          <select id="fiscal-year-select" onchange="onFiscalYearOrCategoryChange()" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-mono">
+          <select id="fiscal-year-select" onchange="onFiscalYearOrCategoryChange()" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-mono">
             <option value="2024">2024年度</option>
             <option value="2025">2025年度</option>
             <option value="2026" selected>2026年度</option>
@@ -145,23 +146,24 @@
           </select>
         </div>
 
-        <div class="sm:col-span-2 lg:col-span-2">
+        <!-- 修正②: スマホでも追加ボタン含め幅内に収まるレイアウト -->
+        <div class="sm:col-span-2 lg:col-span-2 min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">大会名（マスタ選択・追加・自由入力）</label>
-          <div class="flex items-center gap-2">
-            <select id="tournament-master-select" onchange="onTournamentSelectChange()" class="flex-1 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
+          <div class="flex items-stretch gap-1.5 w-full min-w-0">
+            <select id="tournament-master-select" onchange="onTournamentSelectChange()" class="flex-1 min-w-0 w-full bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-200 truncate">
             </select>
-            <button type="button" onclick="openTournamentAddModal()" class="admin-only-btn px-2.5 py-2 rounded-lg bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30 transition shrink-0" title="大会マスタに追加">
+            <button type="button" onclick="openTournamentAddModal()" class="admin-only-btn px-2.5 py-2 rounded-lg bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 text-xs font-bold hover:bg-lucero-cyan/30 transition shrink-0 whitespace-nowrap" title="大会マスタに追加">
               + 追加
             </button>
           </div>
-          <div id="custom-tournament-wrap" class="hidden mt-2">
-            <input type="text" id="custom-tournament-input" placeholder="自由入力の大会名を入力" class="w-full bg-lucero-dark border border-amber-500/50 rounded-lg p-2 text-sm text-slate-200" />
+          <div id="custom-tournament-wrap" class="hidden mt-2 min-w-0">
+            <input type="text" id="custom-tournament-input" placeholder="自由入力の大会名を入力" class="w-full min-w-0 bg-lucero-dark border border-amber-500/50 rounded-lg p-2 text-sm text-slate-200" />
           </div>
         </div>
 
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">チーム区分</label>
-          <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-bold">
+          <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-bold">
             <option value="U-15">U-15</option>
             <option value="U-14" selected>U-14</option>
             <option value="U-13">U-13</option>
@@ -171,9 +173,9 @@
           </select>
         </div>
 
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">試合時間 (ハーフ)</label>
-          <select id="match-duration-select" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
+          <select id="match-duration-select" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
             <option value="45">45分ハーフ (45-15-45)</option>
             <option value="40">40分ハーフ (40-10-40)</option>
             <option value="35">35分ハーフ (35-10-35)</option>
@@ -182,29 +184,29 @@
           </select>
         </div>
 
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">日付</label>
-          <input type="date" id="match-date-input" value="2026-06-12" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
+          <input type="date" id="match-date-input" value="2026-06-12" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
         </div>
 
-        <div class="sm:col-span-2 lg:col-span-3">
+        <div class="sm:col-span-2 lg:col-span-3 min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">対戦相手</label>
-          <input type="text" id="opponent-input" value="FCルミナス" placeholder="対戦相手名を入力" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
+          <input type="text" id="opponent-input" value="FCルミナス" placeholder="対戦相手名を入力" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
         </div>
 
-        <div class="sm:col-span-2 lg:col-span-3">
+        <div class="sm:col-span-2 lg:col-span-3 min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">会場</label>
-          <input type="text" id="venue-input" value="宝ヶ池球技場" placeholder="会場名を入力" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
+          <input type="text" id="venue-input" value="宝ヶ池球技場" placeholder="会場名を入力" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" />
         </div>
       </div>
     </section>
 
     <!-- 2. メンバー編成 & フォーメーション配置 -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-lucero-border pb-2">
-        <div>
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
+      <div class="flex flex-wrap justify-between items-start gap-2 border-b border-lucero-border pb-2">
+        <div class="min-w-0">
           <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
-          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると「位置入替・グループ移動」または「背番号変更」ができます。一括修正は「背番号一括編集」ボタンから行えます（管理者のみ）</p>
+          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると位置入替・グループ移動ができます。背番号の変更・一括修正は「背番号一括編集」ボタンから行えます（管理者のみ）</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openBulkJerseyModal()" class="admin-only-btn px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 text-xs font-bold hover:bg-amber-500/30 transition">
@@ -227,7 +229,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-lucero-dark/40 p-4 rounded-xl border border-lucero-border space-y-3">
+        <div class="lg:col-span-2 bg-lucero-dark/40 p-3 sm:p-4 rounded-xl border border-lucero-border space-y-3 min-w-0">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-sm font-bold text-lucero-cyan">スタメン配置 (ピッチプレビュー)</h3>
             <div class="flex items-center gap-2">
@@ -238,21 +240,21 @@
             </div>
           </div>
 
-          <div class="relative w-full aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-[#0e3b23] via-[#114b2c] to-[#0e3b23] rounded-2xl border-2 border-emerald-400/40 p-4 shadow-inner overflow-hidden flex flex-col justify-between select-none">
+          <div class="relative w-full min-h-[460px] sm:min-h-[540px] bg-gradient-to-b from-[#0f4729] via-[#135632] to-[#0f4729] rounded-2xl border-2 border-emerald-400/35 p-2.5 sm:p-4 shadow-inner overflow-hidden flex flex-col justify-between select-none">
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
               <div class="w-full h-px bg-white/20 absolute"></div>
-              <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-full border border-white/20 absolute"></div>
+              <div class="w-28 h-28 sm:w-44 sm:h-44 rounded-full border border-white/20 absolute"></div>
               <div class="w-2 h-2 rounded-full bg-white/30 absolute"></div>
               <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/5 h-1/5 border-b border-x border-white/20 rounded-b-xl"></div>
               <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/5 h-1/5 border-t border-x border-white/20 rounded-t-xl"></div>
             </div>
-            <div id="formation-slots-container" class="relative z-10 w-full h-full flex flex-col justify-between py-2"></div>
+            <div id="formation-slots-container" class="relative z-10 w-full h-full flex-1 flex flex-col justify-between gap-2 py-1"></div>
           </div>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-4 min-w-0">
           <div>
-            <div class="flex justify-between items-center mb-2">
+            <div class="flex justify-between items-center gap-2 mb-2 flex-wrap">
               <h3 class="text-sm font-bold text-lucero-cyan">ベンチメンバー (最大9名)</h3>
               <button type="button" onclick="openBenchFromOutMatchModal()" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-lucero-cyan/30 transition">+ メンバー外から追加</button>
             </div>
@@ -260,7 +262,7 @@
           </div>
 
           <div>
-            <div class="flex justify-between items-center mb-2">
+            <div class="flex justify-between items-center gap-2 mb-2 flex-wrap">
               <h3 class="text-sm font-bold text-amber-400">メンバー外（帯同）</h3>
               <button type="button" onclick="openAllRosterModalForOutMatch()" class="admin-only-btn bg-amber-400/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-amber-400/30 transition">+ 在籍選手から追加</button>
             </div>
@@ -271,7 +273,7 @@
     </section>
 
     <!-- 3. 攻守の戦い方 -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
       <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">3. 攻守の戦い方</h2>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
@@ -286,7 +288,7 @@
     </section>
 
     <!-- 4. 相手の分析 -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-5">
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-5">
       <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">4. 相手の分析</h2>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
@@ -330,7 +332,7 @@
     </section>
 
     <!-- 5. MTGの流れ -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
       <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">5. MTGの流れ</h2>
       <div class="space-y-3">
         <div>
@@ -371,7 +373,7 @@
     </section>
 
     <!-- 6. 当日タイムスケジュール -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
       <div class="flex justify-between items-center border-b border-lucero-border pb-2">
         <h2 class="text-base font-bold text-lucero-gold">6. 当日タイムスケジュール</h2>
         <button type="button" onclick="addScheduleRow()" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-3 py-1 rounded text-xs font-bold">+ 行追加</button>
@@ -379,8 +381,8 @@
       <div id="schedule-rows" class="space-y-2.5"></div>
     </section>
 
-    <!-- 7. スタッフの役割（PC: 横4列テーブル / スマホ: 上部に名前・下に試合前/試合中/試合後） -->
-    <section class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
+    <!-- 7. スタッフの役割 -->
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
       <div class="flex justify-between items-center border-b border-lucero-border pb-2">
         <h2 class="text-base font-bold text-lucero-gold">7. スタッフの役割</h2>
         <button type="button" onclick="addStaffRow()" class="admin-only-btn bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-3 py-1 rounded text-xs font-bold">+ スタッフ追加</button>
@@ -417,102 +419,69 @@
 
   </main>
 
-  <!-- 背番号一括編集モーダル -->
-  <div id="bulk-jersey-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-2xl w-full space-y-4 max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-lucero-border pb-3 shrink-0">
-        <div>
+  <!-- 修正③: 背番号一括編集モーダル（デバイス幅に自動フィット） -->
+  <div id="bulk-jersey-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-lucero-card border border-lucero-border p-4 sm:p-6 rounded-xl w-full max-w-full sm:max-w-2xl space-y-3 sm:space-y-4 max-h-[90vh] flex flex-col min-w-0">
+      <div class="flex items-start justify-between gap-2 border-b border-lucero-border pb-3 shrink-0">
+        <div class="min-w-0">
           <p class="text-[11px] text-amber-300 font-mono">BULK JERSEY NUMBER EDITOR</p>
-          <h3 class="text-base font-bold text-lucero-gold">背番号リスト・一括修正</h3>
+          <h3 class="text-sm sm:text-base font-bold text-lucero-gold">背番号リスト・一括修正</h3>
         </div>
-        <button type="button" onclick="closeBulkJerseyModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+        <button type="button" onclick="closeBulkJerseyModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1 shrink-0">✕</button>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 bg-lucero-dark/70 border border-lucero-border rounded-lg px-3 py-2 text-xs shrink-0">
-        <span class="text-slate-300">各選手の背番号を入力し、「一括反映する」を押してください（1〜999）。</span>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="resetBulkJerseyInputs()" class="px-2.5 py-1 rounded bg-slate-700 text-slate-200 font-bold hover:bg-slate-600 transition">
-            現在の番号に戻す
-          </button>
-        </div>
+        <span class="text-slate-300 min-w-0">各選手の背番号を入力し、「一括反映する」を押してください（1〜999）。</span>
+        <button type="button" onclick="resetBulkJerseyInputs()" class="px-2.5 py-1 rounded bg-slate-700 text-slate-200 font-bold hover:bg-slate-600 transition shrink-0">
+          現在の番号に戻す
+        </button>
       </div>
 
-      <div id="bulk-jersey-list" class="overflow-y-auto flex-1 space-y-2 pr-1"></div>
+      <div id="bulk-jersey-list" class="overflow-y-auto flex-1 space-y-2 pr-0.5 sm:pr-1 min-w-0"></div>
 
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-lucero-border shrink-0">
-        <button type="button" onclick="closeBulkJerseyModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-600">
+        <button type="button" onclick="closeBulkJerseyModal()" class="px-3.5 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-600">
           キャンセル
         </button>
-        <button type="button" onclick="applyBulkJerseyNumbers()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-lucero-gold to-amber-500 text-lucero-dark text-xs font-bold shadow hover:opacity-95 transition">
+        <button type="button" onclick="applyBulkJerseyNumbers()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-lucero-gold to-amber-500 text-lucero-dark text-xs font-bold shadow hover:opacity-95 transition">
           一括反映する
         </button>
       </div>
     </div>
   </div>
 
-  <!-- 選手アクション選択モーダル（「位置入替・グループ移動」または「背番号変更」） -->
-  <div id="player-action-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-sm w-full space-y-4">
-      <div class="border-b border-lucero-border pb-2">
-        <p class="text-[11px] text-lucero-cyan font-mono">選手操作メニュー</p>
-        <h3 id="player-action-title" class="text-base font-bold text-lucero-gold mt-0.5">#10 藤原 蓮</h3>
-      </div>
-
-      <div class="space-y-2.5">
-        <button type="button" onclick="startSwapFromModal()" class="w-full py-2.5 px-4 rounded-lg bg-lucero-cyan text-lucero-dark font-bold text-sm hover:opacity-90 transition text-left flex items-center justify-between">
-          <span>🔄 位置入替・グループ移動</span>
-          <span class="text-xs">次の選手を選択</span>
-        </button>
-
-        <div class="bg-lucero-dark/70 border border-lucero-border rounded-lg p-3 space-y-2">
-          <label class="block text-xs font-bold text-lucero-gold">🔢 背番号変更</label>
-          <div class="flex items-center gap-2">
-            <input type="number" id="modal-jersey-number-input" min="1" max="999" class="w-24 bg-lucero-card border border-lucero-border rounded-lg px-3 py-1.5 text-sm font-mono font-bold text-lucero-cyan" />
-            <button type="button" onclick="applyJerseyNumberChange()" class="flex-1 py-1.5 px-3 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition">
-              番号を確定
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex justify-end pt-1">
-        <button type="button" onclick="closePlayerActionModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">キャンセル</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 在籍全選手から「メンバー外」へ追加モーダル -->
-  <div id="all-roster-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-lg w-full space-y-4">
-      <div class="flex items-center justify-between border-b border-lucero-border pb-2">
-        <h3 class="text-base font-bold text-amber-400">在籍全選手から「メンバー外（帯同）」へ追加</h3>
-        <button type="button" onclick="closeAllRosterModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+  <div id="all-roster-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div class="bg-lucero-card border border-lucero-border p-4 sm:p-6 rounded-xl max-w-lg w-full space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 border-b border-lucero-border pb-2 shrink-0">
+        <h3 class="text-sm sm:text-base font-bold text-amber-400">在籍全選手から「メンバー外（帯同）」へ追加</h3>
+        <button type="button" onclick="closeAllRosterModal()" class="text-slate-400 hover:text-white text-sm font-bold shrink-0">✕</button>
       </div>
-      <p class="text-xs text-slate-400">追加する在籍選手を選択してください（現在スタメン・ベンチの選手も選択するとメンバー外へ移動します）。</p>
-      <div id="all-roster-candidate-list" class="space-y-2 max-h-[320px] overflow-y-auto pr-1"></div>
-      <div class="flex justify-end pt-2">
+      <p class="text-xs text-slate-400 shrink-0">追加する在籍選手を選択してください（現在スタメン・ベンチの選手も選択するとメンバー外へ移動します）。</p>
+      <div id="all-roster-candidate-list" class="space-y-2 flex-1 overflow-y-auto pr-1"></div>
+      <div class="flex justify-end pt-2 shrink-0">
         <button type="button" onclick="closeAllRosterModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
       </div>
     </div>
   </div>
 
   <!-- 「メンバー外」リストから「ベンチ」へ追加モーダル -->
-  <div id="out-match-to-bench-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4">
-      <div class="flex items-center justify-between border-b border-lucero-border pb-2">
-        <h3 class="text-base font-bold text-lucero-cyan">メンバー外から「ベンチ」へ追加</h3>
-        <button type="button" onclick="closeOutMatchToBenchModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+  <div id="out-match-to-bench-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div class="bg-lucero-card border border-lucero-border p-4 sm:p-6 rounded-xl max-w-md w-full space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 border-b border-lucero-border pb-2 shrink-0">
+        <h3 class="text-sm sm:text-base font-bold text-lucero-cyan">メンバー外から「ベンチ」へ追加</h3>
+        <button type="button" onclick="closeOutMatchToBenchModal()" class="text-slate-400 hover:text-white text-sm font-bold shrink-0">✕</button>
       </div>
-      <div id="out-match-candidate-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
-      <div class="flex justify-end pt-2">
+      <div id="out-match-candidate-list" class="space-y-2 flex-1 overflow-y-auto pr-1"></div>
+      <div class="flex justify-end pt-2 shrink-0">
         <button type="button" onclick="closeOutMatchToBenchModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
       </div>
     </div>
   </div>
 
   <!-- 大会マスタ追加モーダル -->
-  <div id="tournament-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4">
+  <div id="tournament-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div class="bg-lucero-card border border-lucero-border p-4 sm:p-6 rounded-xl max-w-md w-full space-y-4">
       <h3 class="text-base font-bold text-lucero-gold">大会マスタへの新規追加</h3>
       <div>
         <label class="block text-xs font-semibold text-slate-400 mb-1">追加する大会名</label>
@@ -624,7 +593,6 @@
     let rosterPlayers = [];
     let enrolledPlayersCache = [];
     let swapSourceIndex = null;
-    let actionTargetIndex = null;
 
     function initSessionAndPermissions() {
       const user = typeof getLoginUser === 'function' ? getLoginUser() : null;
@@ -660,13 +628,13 @@
       if (isAdminEditable) {
         roleEl.textContent = currentSession.rawRole || '管理者';
         roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-        bannerInner.className = 'rounded-xl border px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
+        bannerInner.className = 'rounded-xl border px-3.5 sm:px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
         bannerText.textContent = '管理者権限でログイン中：試合前準備の入力・メンバー編成・保存が可能です。';
         rootEl.classList.remove('readonly-locked');
       } else {
         roleEl.textContent = `${currentSession.rawRole || 'スタッフ'} / 閲覧のみ`;
         roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
-        bannerInner.className = 'rounded-xl border px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/15 border-amber-500/50 text-amber-200';
+        bannerInner.className = 'rounded-xl border px-3.5 sm:px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/15 border-amber-500/50 text-amber-200';
         bannerText.textContent = '一般スタッフアカウントのため閲覧専用です。入力・メンバー入替・保存はできません。';
         rootEl.classList.add('readonly-locked');
       }
@@ -816,7 +784,6 @@
       const cat = document.getElementById('team-category-select').value;
       rosterPlayers = buildDefaultRoster(fy, cat);
       swapSourceIndex = null;
-      actionTargetIndex = null;
       renderAllRosterViews();
     }
 
@@ -826,7 +793,6 @@
       const cat = document.getElementById('team-category-select').value;
       rosterPlayers = buildDefaultRoster(fy, cat);
       swapSourceIndex = null;
-      actionTargetIndex = null;
       renderAllRosterViews();
     }
 
@@ -848,61 +814,33 @@
       renderAllRosterViews();
     }
 
+    /* 修正④: タップ時は選手入替・グループ移動のみ実行 */
     function handleRosterClick(index) {
       if (!isAdminEditable) return;
       if (index < 0 || index >= rosterPlayers.length) return;
 
-      if (swapSourceIndex !== null) {
-        if (swapSourceIndex === index) {
-          swapSourceIndex = null;
-          renderAllRosterViews();
-          return;
-        }
-        const pA = rosterPlayers[swapSourceIndex];
-        const pB = rosterPlayers[index];
-        const tempGroup = pA.group;
-        const tempPos = pA.pos;
-        pA.group = pB.group;
-        pA.pos = pB.pos;
-        pB.group = tempGroup;
-        pB.pos = tempPos;
+      if (swapSourceIndex === null) {
+        swapSourceIndex = index;
+        renderAllRosterViews();
+        return;
+      }
+
+      if (swapSourceIndex === index) {
         swapSourceIndex = null;
         renderAllRosterViews();
         return;
       }
 
-      actionTargetIndex = index;
-      const target = rosterPlayers[index];
-      document.getElementById('player-action-title').textContent = `#${target.number} ${target.name} (${target.pos})`;
-      document.getElementById('modal-jersey-number-input').value = target.number;
-      const modal = document.getElementById('player-action-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
+      const pA = rosterPlayers[swapSourceIndex];
+      const pB = rosterPlayers[index];
+      const tempGroup = pA.group;
+      const tempPos = pA.pos;
+      pA.group = pB.group;
+      pA.pos = pB.pos;
+      pB.group = tempGroup;
+      pB.pos = tempPos;
 
-    function closePlayerActionModal() {
-      actionTargetIndex = null;
-      const modal = document.getElementById('player-action-modal');
-      modal.classList.remove('flex');
-      modal.classList.add('hidden');
-    }
-
-    function startSwapFromModal() {
-      if (actionTargetIndex === null) return;
-      swapSourceIndex = actionTargetIndex;
-      closePlayerActionModal();
-      renderAllRosterViews();
-    }
-
-    function applyJerseyNumberChange() {
-      if (actionTargetIndex === null || !rosterPlayers[actionTargetIndex]) return;
-      const rawNum = parseInt(document.getElementById('modal-jersey-number-input').value, 10);
-      if (Number.isNaN(rawNum) || rawNum < 1 || rawNum > 999) {
-        alert('1〜999の背番号を入力してください。');
-        return;
-      }
-      rosterPlayers[actionTargetIndex].number = rawNum;
-      closePlayerActionModal();
+      swapSourceIndex = null;
       renderAllRosterViews();
     }
 
@@ -932,21 +870,21 @@
           const badge = getGroupBadgeInfo(p.group);
 
           const rowDiv = document.createElement('div');
-          rowDiv.className = 'bg-lucero-dark/80 border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-3';
+          rowDiv.className = 'bg-lucero-dark/80 border border-lucero-border rounded-lg px-2.5 sm:px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0';
 
           const leftDiv = document.createElement('div');
-          leftDiv.className = 'flex items-center gap-2.5 min-w-0';
+          leftDiv.className = 'flex items-center gap-2 min-w-0 flex-1';
 
           const badgeSpan = document.createElement('span');
-          badgeSpan.className = `text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badge.cls}`;
+          badgeSpan.className = `text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded shrink-0 ${badge.cls}`;
           badgeSpan.textContent = badge.label;
 
           const posSpan = document.createElement('span');
-          posSpan.className = 'text-xs font-mono text-slate-400 w-10 shrink-0';
+          posSpan.className = 'text-[11px] sm:text-xs font-mono text-slate-400 w-9 sm:w-10 shrink-0';
           posSpan.textContent = p.pos || '-';
 
           const nameSpan = document.createElement('span');
-          nameSpan.className = 'text-sm font-bold text-slate-100 truncate';
+          nameSpan.className = 'text-xs sm:text-sm font-bold text-slate-100 truncate';
           nameSpan.textContent = p.name;
 
           leftDiv.appendChild(badgeSpan);
@@ -954,7 +892,7 @@
           leftDiv.appendChild(nameSpan);
 
           const rightDiv = document.createElement('div');
-          rightDiv.className = 'flex items-center gap-2 shrink-0';
+          rightDiv.className = 'flex items-center gap-1.5 shrink-0 ml-auto';
 
           const hashSpan = document.createElement('span');
           hashSpan.className = 'text-xs text-slate-400 font-mono';
@@ -966,7 +904,7 @@
           inputEl.max = '999';
           inputEl.dataset.bulkJerseyIndex = String(idx);
           inputEl.value = String(p.number);
-          inputEl.className = 'bulk-jersey-input w-20 bg-lucero-card border border-lucero-border focus:border-lucero-cyan rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-lucero-gold text-right';
+          inputEl.className = 'bulk-jersey-input w-16 sm:w-20 bg-lucero-card border border-lucero-border focus:border-lucero-cyan rounded-lg px-2 py-1 text-xs sm:text-sm font-mono font-bold text-lucero-gold text-right';
 
           rightDiv.appendChild(hashSpan);
           rightDiv.appendChild(inputEl);
@@ -1058,7 +996,7 @@
           : '未割当';
 
         const rowDiv = document.createElement('div');
-        rowDiv.className = 'bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex items-center justify-between gap-2';
+        rowDiv.className = 'bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2';
 
         const infoDiv = document.createElement('div');
         infoDiv.className = 'min-w-0';
@@ -1080,7 +1018,7 @@
         infoDiv.appendChild(metaSpan);
 
         const rightDiv = document.createElement('div');
-        rightDiv.className = 'flex items-center gap-2 shrink-0';
+        rightDiv.className = 'flex items-center gap-2 shrink-0 ml-auto';
 
         const statusSpan = document.createElement('span');
         statusSpan.className = 'text-[11px] text-slate-400';
@@ -1242,70 +1180,67 @@
       renderSidePlayerLists();
     }
 
+    /* 修正①: 写真のようなダークカード型バッチに変更 */
     function renderPitchBoard() {
       const container = document.getElementById('formation-slots-container');
       container.innerHTML = '';
 
       const templateRows = FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3'];
       const starters = rosterPlayers.filter((p) => p.group === 'starter');
+      const fallbackCategory = document.getElementById('team-category-select')?.value || 'U-14';
       let starterCursor = 0;
 
       templateRows.forEach((rowPositions) => {
         const rowDiv = document.createElement('div');
-        rowDiv.className = 'flex justify-around items-center w-full px-1 sm:px-2 my-1';
+        rowDiv.className = 'flex justify-center items-center gap-1.5 sm:gap-3 w-full px-0.5 sm:px-2';
 
         rowPositions.forEach((slotPos) => {
           const p = starters[starterCursor] || null;
           starterCursor++;
 
           const slotEl = document.createElement('div');
-          const isGK = slotPos === 'GK' || (p && p.pos === 'GK');
 
           if (p) {
             const globalIdx = rosterPlayers.indexOf(p);
             const isSwapSelected = swapSourceIndex === globalIdx;
+            const displayPos = p.pos || slotPos;
+            const subLabel = p.playerGrade || p.defaultTeam || fallbackCategory;
+
             slotEl.addEventListener('click', () => handleRosterClick(globalIdx));
-            slotEl.className = `flex flex-col items-center cursor-pointer transition transform hover:scale-105 ${isSwapSelected ? 'scale-110 drop-shadow-[0_0_12px_rgba(0,242,254,0.95)]' : ''}`;
+            slotEl.className = `flex-1 max-w-[116px] sm:max-w-[136px] min-w-0 rounded-xl px-2 py-1.5 sm:px-2.5 sm:py-2 bg-[#1c253b]/95 border ${
+              isSwapSelected
+                ? 'border-lucero-cyan ring-2 ring-lucero-cyan shadow-[0_0_14px_rgba(0,242,254,0.75)] scale-105'
+                : 'border-slate-500/50 hover:border-lucero-cyan/80 shadow-md'
+            } cursor-pointer transition flex flex-col items-center justify-center text-center select-none`;
 
-            const badgeBox = document.createElement('div');
-            badgeBox.className = `relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-lg border ${
-              isGK
-                ? 'bg-amber-500 text-slate-950 border-amber-300'
-                : 'bg-gradient-to-tr from-blue-900 via-blue-700 to-[#00f2fe] text-white border-lucero-cyan/60'
-            } ${isSwapSelected ? 'ring-4 ring-lucero-cyan' : ''}`;
+            const topLine = document.createElement('div');
+            topLine.className = 'text-[10px] sm:text-xs font-mono font-bold text-sky-400 leading-tight truncate w-full';
+            topLine.textContent = `#${p.number} · ${displayPos}`;
 
-            const posText = document.createElement('span');
-            posText.className = 'text-[9px] leading-none opacity-80';
-            posText.textContent = p.pos || slotPos;
+            const nameLine = document.createElement('div');
+            nameLine.className = 'text-xs sm:text-sm font-black text-white leading-snug truncate w-full mt-0.5';
+            nameLine.textContent = p.name;
 
-            const numText = document.createElement('span');
-            numText.className = 'text-xs sm:text-sm font-mono leading-tight';
-            numText.textContent = String(p.number);
+            const bottomLine = document.createElement('div');
+            bottomLine.className = 'text-[10px] sm:text-[11px] font-bold text-lucero-gold leading-tight truncate w-full mt-0.5';
+            bottomLine.textContent = subLabel;
 
-            badgeBox.appendChild(posText);
-            badgeBox.appendChild(numText);
-
-            const nameBox = document.createElement('div');
-            nameBox.className = `mt-1 bg-lucero-dark/95 border ${
-              isSwapSelected ? 'border-lucero-cyan text-lucero-cyan' : 'border-lucero-border text-slate-100'
-            } px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-bold text-center shadow whitespace-nowrap`;
-            nameBox.textContent = p.name;
-
-            slotEl.appendChild(badgeBox);
-            slotEl.appendChild(nameBox);
+            slotEl.appendChild(topLine);
+            slotEl.appendChild(nameLine);
+            slotEl.appendChild(bottomLine);
           } else {
-            slotEl.className = 'flex flex-col items-center opacity-55';
+            slotEl.className = 'flex-1 max-w-[116px] sm:max-w-[136px] min-w-0 rounded-xl px-2 py-2 bg-[#1c253b]/55 border border-dashed border-white/30 flex flex-col items-center justify-center text-center opacity-70';
 
-            const emptyBadge = document.createElement('div');
-            emptyBadge.className = 'w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-dashed border-white/40 bg-black/20 flex items-center justify-center text-[10px] font-bold text-white/70';
-            emptyBadge.textContent = slotPos;
+            const posLine = document.createElement('div');
+            posLine.className = 'text-[10px] font-mono font-bold text-sky-300/80';
+            posLine.textContent = slotPos;
 
-            const emptyLabel = document.createElement('div');
-            emptyLabel.className = 'mt-1 px-1.5 py-0.5 rounded text-[10px] text-white/60';
-            emptyLabel.textContent = '未割当';
+            const emptyLine = document.createElement('div');
+            emptyLine.className = 'text-xs font-bold text-slate-300 mt-0.5';
+            emptyLine.textContent = '未割当';
 
-            slotEl.appendChild(emptyBadge);
-            slotEl.appendChild(emptyLabel);
+            slotEl.appendChild(posLine);
+            slotEl.appendChild(emptyLine);
           }
 
           rowDiv.appendChild(slotEl);
