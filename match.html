@@ -134,7 +134,7 @@
         </div>
       </div>
 
-      <!-- センタースコアカード（HOME/AWAY削除＆バランス再調整＆前半/後半表示専用） -->
+      <!-- センタースコアカード -->
       <div class="bg-gradient-to-b from-[#172244] to-lucero-dark border border-lucero-gold/50 rounded-2xl px-4 py-7 sm:px-8 sm:py-9 shadow-inner space-y-5">
         <div class="flex items-center justify-center gap-2.5 text-xs font-extrabold tracking-wide text-lucero-gold">
           <span id="google-score-phase-label">PRE-MATCH</span>
@@ -340,7 +340,7 @@
           <div class="flex items-center gap-1.5 ml-auto sm:ml-0">
             <span class="text-xs text-slate-400">システム:</span>
             <select id="formation-select" onchange="onLiveFormationChange(this.value)" class="bg-lucero-dark border border-lucero-gold/50 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-lucero-goldBright font-bold">
-              <option value="4-3-3">4-3-3（11人制）</option>
+              <option value="4-3-3">4-3-3</option>
             </select>
           </div>
         </div>
@@ -783,24 +783,25 @@
       ]
     };
 
+    /* 2枚目修正: （11人制）等の括弧表記を削除 */
     const SYSTEM_DISPLAY_NAMES = {
-      '4-3-3': '4-3-3（11人制）',
-      '4-2-3-1': '4-2-3-1（11人制）',
-      '4-1-4-1': '4-1-4-1（11人制）',
-      '4-4-2': '4-4-2 フラット（11人制）',
-      '4-4-2-diamond': '4-4-2 ダイヤモンド（11人制）',
-      '3-2-3-2': '3-2-3-2（11人制）',
-      '3-2-4-1': '3-2-4-1（11人制）',
-      '1-4-4-1': '1-4-4-1（10人制）',
-      '1-4-3-2': '1-4-3-2（10人制）',
-      '1-3-4-2': '1-3-4-2（10人制）',
-      '1-3-3-3': '1-3-3-3（10人制）',
-      '1-4-4': '1-4-4（9人制）',
-      '1-4-3-1': '1-4-3-1（9人制）',
-      '1-3-4-1': '1-3-4-1（9人制）',
-      '1-3-3-2': '1-3-3-2（9人制）',
-      '1-4-3': '1-4-3（8人制）',
-      '1-5-2': '1-5-2（8人制）'
+      '4-3-3': '4-3-3',
+      '4-2-3-1': '4-2-3-1',
+      '4-1-4-1': '4-1-4-1',
+      '4-4-2': '4-4-2 フラット',
+      '4-4-2-diamond': '4-4-2 ダイヤモンド',
+      '3-2-3-2': '3-2-3-2',
+      '3-2-4-1': '3-2-4-1',
+      '1-4-4-1': '1-4-4-1',
+      '1-4-3-2': '1-4-3-2',
+      '1-3-4-2': '1-3-4-2',
+      '1-3-3-3': '1-3-3-3',
+      '1-4-4': '1-4-4',
+      '1-4-3-1': '1-4-3-1',
+      '1-3-4-1': '1-3-4-1',
+      '1-3-3-2': '1-3-3-2',
+      '1-4-3': '1-4-3',
+      '1-5-2': '1-5-2'
     };
 
     const FORMATIONS_BY_COUNT = {
@@ -848,10 +849,26 @@
     let clockRunning = false;
     let elapsedSeconds = 0;
 
+    /* 1枚目修正: ISO文字列から時間表示（T15:00:00.000Z等）を除去し日付のみ整形 */
+    function formatMatchDateOnly(rawDate) {
+      const s = String(rawDate || '').trim();
+      if (!s) return '日付未定';
+      if (s.includes('T')) {
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime())) {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          return `${y}-${m}-${day}`;
+        }
+        return s.split('T')[0];
+      }
+      return s.replace(/\s+\d{1,2}:\d{2}(:\d{2})?.*$/, '');
+    }
+
     function normalizeSystemCode(rawSystem) {
       const s = String(rawSystem || '').trim();
       if (!s) return '4-3-3';
-      // 時間表記（例: "30分", "20分×2", "15", "00:30"）を除外
       if (/分|時間|half|min|\d+\s*[:：]\s*\d+/i.test(s)) return '4-3-3';
       if (/^\d+$/.test(s)) return '4-3-3';
       if (FORMATION_TEMPLATES[s]) return s;
@@ -1394,6 +1411,7 @@
       }
     }
 
+    /* 1枚目修正: 日付後ろの T15:00:00.000Z 等を削除 */
     function populatePrepSelect(selectedPrepId = '') {
       const select = document.getElementById('prep-source-select');
       const list = getAllPreps();
@@ -1401,7 +1419,8 @@
       list.forEach((p) => {
         const opt = document.createElement('option');
         opt.value = p.prepId;
-        opt.textContent = `${p.matchDate || '日付未定'} | ${p.teamCategory || ''} vs ${p.opponent || '未定'} (${p.prepId})`;
+        const cleanDate = formatMatchDateOnly(p.matchDate);
+        opt.textContent = `${cleanDate} | ${p.teamCategory || ''} vs ${p.opponent || '未定'} (${p.prepId})`;
         if (p.prepId === selectedPrepId) opt.selected = true;
         select.appendChild(opt);
       });
@@ -2274,7 +2293,6 @@
       });
     }
 
-    /* 試合経過の［LUCERO］や［相手］表記を削除 */
     function renderMatchEventsList() {
       const box = document.getElementById('match-events-list');
       box.innerHTML = '';
@@ -2360,7 +2378,7 @@
         fiscalYear: activePrepData?.fiscalYear || '2026',
         tournamentName: activePrepData?.tournamentName || '',
         teamCategory: activePrepData?.teamCategory || '',
-        matchDate: activePrepData?.matchDate || '',
+        matchDate: formatMatchDateOnly(activePrepData?.matchDate || ''),
         opponent: activePrepData?.opponent || '',
         venue: activePrepData?.venue || '',
         halfDuration: getHalfSettingMinutes(),
