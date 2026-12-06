@@ -34,16 +34,6 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0b1329; }
     ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 3px; }
-    .readonly-locked input:not([type="hidden"]),
-    .readonly-locked select,
-    .readonly-locked textarea {
-      pointer-events: none;
-      opacity: 0.78;
-      background-color: #090f20 !important;
-    }
-    .readonly-locked .admin-only-btn {
-      display: none !important;
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#0b1329] text-slate-100">
@@ -64,7 +54,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <div id="session-badge" class="bg-lucero-dark border border-lucero-gold/40 rounded-lg px-2.5 py-1 text-xs flex items-center gap-2">
         <span id="session-user-label" class="font-bold text-lucero-goldBright">未ログイン</span>
-        <span id="session-role-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-700 text-slate-300">-</span>
+        <span id="session-role-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40">-</span>
       </div>
 
       <button type="button" onclick="logoutPortal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-lucero-accent border border-lucero-border text-slate-200 hover:border-lucero-gold transition">
@@ -79,7 +69,7 @@
 
   <!-- ステータス＆権限バナー -->
   <div id="permission-banner" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-4">
-    <div id="permission-banner-inner" class="rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/40 text-amber-300">
+    <div id="permission-banner-inner" class="rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-lucero-gold/10 border-lucero-gold/50 text-lucero-goldBright">
       <span id="permission-banner-text" class="min-w-0">ログイン状態を確認しています...</span>
       <span id="save-status-text" class="text-xs font-mono text-lucero-gold shrink-0">未保存</span>
     </div>
@@ -142,18 +132,18 @@
           <span id="added-time-summary" class="hidden text-[11px] font-mono font-bold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded border border-amber-400/40"></span>
         </div>
 
-        <!-- ② ひとつのボタンが進行フェーズに合わせて変化 -->
+        <!-- ひとつのボタンが進行フェーズに合わせて変化 -->
         <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button type="button" id="btn-single-flow" onclick="handleSingleFlowButton()" class="admin-only-btn flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark text-xs sm:text-sm font-black shadow-md hover:opacity-95 transition">
+          <button type="button" id="btn-single-flow" onclick="handleSingleFlowButton()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark text-xs sm:text-sm font-black shadow-md hover:opacity-95 transition">
             ▶ 試合開始
           </button>
-          <button type="button" onclick="resetMatchClock()" class="admin-only-btn px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold hover:border-lucero-gold transition">
+          <button type="button" onclick="resetMatchClock()" class="px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold hover:border-lucero-gold transition">
             ↺ リセット
           </button>
         </div>
       </div>
 
-      <!-- ① Googleライブスコア風 センタースコアカード（Lマーク・OPPマークなし／チーム名のみ） -->
+      <!-- Googleライブスコア風 センタースコアカード（チーム名のみ） -->
       <div class="bg-gradient-to-b from-[#172244] to-lucero-dark border border-lucero-gold/50 rounded-2xl p-4 sm:p-6 shadow-inner space-y-4">
         <div class="flex items-center justify-center gap-2 text-xs font-extrabold tracking-wide text-lucero-gold">
           <span id="google-score-phase-label">PRE-MATCH</span>
@@ -161,13 +151,11 @@
         </div>
 
         <div class="grid grid-cols-3 items-center gap-2 sm:gap-4 max-w-3xl mx-auto text-center">
-          <!-- 左：LUCERO KYOTO（チーム名のみ） -->
           <div class="flex flex-col items-center justify-center gap-1 min-w-0 py-2">
             <div class="text-sm sm:text-xl font-black text-white leading-snug break-words w-full">LUCERO KYOTO</div>
             <div class="text-[10px] font-bold text-lucero-gold/80 tracking-wider">HOME</div>
           </div>
 
-          <!-- 中央：大スコア表示 -->
           <div class="flex flex-col items-center justify-center">
             <div class="flex items-center justify-center gap-2.5 sm:gap-5">
               <span id="score-lucero-total" class="text-4xl sm:text-6xl font-black font-mono text-lucero-goldBright leading-none">0</span>
@@ -179,14 +167,12 @@
             </div>
           </div>
 
-          <!-- 右：相手チーム（チーム名のみ） -->
           <div class="flex flex-col items-center justify-center gap-1 min-w-0 py-2">
             <div id="opp-team-label" class="text-sm sm:text-xl font-black text-slate-200 leading-snug break-words w-full">OPPONENT</div>
             <div class="text-[10px] font-bold text-slate-400 tracking-wider">AWAY</div>
           </div>
         </div>
 
-        <!-- 各ピリオド得点微調整入力 -->
         <div class="pt-3 border-t border-lucero-gold/25 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-xs">
           <div class="flex items-center gap-1.5 bg-lucero-card/80 border border-lucero-gold/30 rounded-lg px-2.5 py-1">
             <span class="text-amber-200/80 font-bold">前半</span>
@@ -218,7 +204,7 @@
         </div>
       </div>
 
-      <!-- ② 後半終了時に同点の場合：引き分け／延長／PK 選択パネル -->
+      <!-- 後半終了時に同点の場合：引き分け／延長／PK 選択パネル -->
       <div id="tiebreaker-choice-panel" class="hidden rounded-2xl border-2 border-lucero-gold bg-gradient-to-r from-amber-950/80 via-[#231d12] to-amber-950/80 p-4 space-y-3 shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -233,19 +219,19 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 pt-1">
-          <button type="button" onclick="chooseDrawEnd()" class="admin-only-btn px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-400 text-white text-xs sm:text-sm font-bold hover:border-lucero-gold transition">
+          <button type="button" onclick="chooseDrawEnd()" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-400 text-white text-xs sm:text-sm font-bold hover:border-lucero-gold transition">
             引き分け（試合終了）
           </button>
-          <button type="button" onclick="openExtraTimeSetupModal()" class="admin-only-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+          <button type="button" onclick="openExtraTimeSetupModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
             ⏱ 延長戦（分数設定）
           </button>
-          <button type="button" onclick="openPenaltyShootoutPanel()" class="admin-only-btn px-4 py-2.5 rounded-xl bg-lucero-dark border-2 border-lucero-gold text-lucero-gold text-xs sm:text-sm font-extrabold hover:bg-lucero-gold/15 transition">
+          <button type="button" onclick="openPenaltyShootoutPanel()" class="px-4 py-2.5 rounded-xl bg-lucero-dark border-2 border-lucero-gold text-lucero-gold text-xs sm:text-sm font-extrabold hover:bg-lucero-gold/15 transition">
             🥅 PK戦（先攻・後攻）
           </button>
         </div>
       </div>
 
-      <!-- ② 延長戦 コントロールバー（延長前後半の計測・出場時間記録に対応） -->
+      <!-- 延長戦コントロールバー -->
       <div id="extra-time-panel" class="hidden rounded-2xl border border-lucero-gold/60 bg-lucero-dark/80 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -255,17 +241,17 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openExtraTimeSetupModal()" class="admin-only-btn px-3 py-1.5 rounded-lg bg-lucero-card border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15">
+            <button type="button" onclick="openExtraTimeSetupModal()" class="px-3 py-1.5 rounded-lg bg-lucero-card border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15">
               分数変更
             </button>
-            <button type="button" id="btn-et-next-step" onclick="advanceExtraTimeStage()" class="admin-only-btn px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black shadow">
+            <button type="button" id="btn-et-next-step" onclick="advanceExtraTimeStage()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black shadow">
               延長後半へ進む
             </button>
           </div>
         </div>
       </div>
 
-      <!-- ② PK戦 リアルタイム記録パネル（先攻／後攻選択・成功／失敗記録） -->
+      <!-- PK戦リアルタイム記録パネル -->
       <div id="penalty-shootout-panel" class="hidden rounded-2xl border-2 border-amber-400/70 bg-lucero-dark/85 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/25 pb-2.5">
           <div>
@@ -275,10 +261,10 @@
 
           <div class="flex items-center gap-2 text-xs">
             <span class="text-slate-300 font-bold">順序:</span>
-            <button type="button" id="btn-pk-first" onclick="setPkOrder('FIRST')" class="admin-only-btn px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright">
+            <button type="button" id="btn-pk-first" onclick="setPkOrder('FIRST')" class="px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright">
               LUCERO 先攻
             </button>
-            <button type="button" id="btn-pk-second" onclick="setPkOrder('SECOND')" class="admin-only-btn px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40">
+            <button type="button" id="btn-pk-second" onclick="setPkOrder('SECOND')" class="px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40">
               LUCERO 後攻
             </button>
           </div>
@@ -294,10 +280,10 @@
               <span class="text-slate-500 text-xs">記録なし</span>
             </div>
             <div class="flex gap-2 pt-1">
-              <button type="button" onclick="recordPkAttempt('LUCERO', true)" class="admin-only-btn flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30">
+              <button type="button" onclick="recordPkAttempt('LUCERO', true)" class="flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30">
                 ⭕ 成功
               </button>
-              <button type="button" onclick="recordPkAttempt('LUCERO', false)" class="admin-only-btn flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30">
+              <button type="button" onclick="recordPkAttempt('LUCERO', false)" class="flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30">
                 ❌ 失敗
               </button>
             </div>
@@ -312,10 +298,10 @@
               <span class="text-slate-500 text-xs">記録なし</span>
             </div>
             <div class="flex gap-2 pt-1">
-              <button type="button" onclick="recordPkAttempt('OPPONENT', true)" class="admin-only-btn flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30">
+              <button type="button" onclick="recordPkAttempt('OPPONENT', true)" class="flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30">
                 ⭕ 成功
               </button>
-              <button type="button" onclick="recordPkAttempt('OPPONENT', false)" class="admin-only-btn flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30">
+              <button type="button" onclick="recordPkAttempt('OPPONENT', false)" class="flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30">
                 ❌ 失敗
               </button>
             </div>
@@ -323,10 +309,10 @@
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button type="button" onclick="undoLastPkAttempt()" class="admin-only-btn px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 hover:border-lucero-gold">
+          <button type="button" onclick="undoLastPkAttempt()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 hover:border-lucero-gold">
             1投戻す
           </button>
-          <button type="button" onclick="finishPenaltyShootout()" class="admin-only-btn px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black">
+          <button type="button" onclick="finishPenaltyShootout()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black">
             PK戦を終了する
           </button>
         </div>
@@ -335,15 +321,15 @@
       <!-- スコア下部：得点ポップアップ／カードポップアップ／失点ボタン -->
       <div class="bg-lucero-dark/75 border-2 border-lucero-gold/50 rounded-2xl p-3.5 sm:p-4 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-          <button type="button" onclick="openGoalModal()" class="admin-only-btn py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-black text-xs sm:text-base shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="openGoalModal()" class="py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-black text-xs sm:text-base shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
             ⚽ 得点（ゴール・アシスト）
           </button>
 
-          <button type="button" onclick="openCardModal()" class="admin-only-btn py-3 px-4 rounded-xl bg-lucero-card border-2 border-amber-400/70 text-amber-200 font-black text-xs sm:text-base hover:bg-amber-400/10 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="openCardModal()" class="py-3 px-4 rounded-xl bg-lucero-card border-2 border-amber-400/70 text-amber-200 font-black text-xs sm:text-base hover:bg-amber-400/10 transition flex items-center justify-center gap-2">
             🟨🟥 カード（黄・赤）
           </button>
 
-          <button type="button" onclick="addConcededGoal()" class="admin-only-btn py-3 px-4 rounded-xl bg-rose-950/70 border-2 border-rose-500/70 text-rose-200 font-black text-xs sm:text-base hover:bg-rose-900/70 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="addConcededGoal()" class="py-3 px-4 rounded-xl bg-rose-950/70 border-2 border-rose-500/70 text-rose-200 font-black text-xs sm:text-base hover:bg-rose-900/70 transition flex items-center justify-center gap-2">
             🚨 失点（相手 +1）
           </button>
         </div>
@@ -370,7 +356,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button type="button" id="btn-mode-pos-swap" onclick="togglePosSwapMode()" class="admin-only-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition bg-lucero-dark text-lucero-gold border-lucero-gold/50 hover:bg-lucero-gold/15">
+          <button type="button" id="btn-mode-pos-swap" onclick="togglePosSwapMode()" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition bg-lucero-dark text-lucero-gold border-lucero-gold/50 hover:bg-lucero-gold/15">
             🔀 ポジション入替モード: OFF
           </button>
 
@@ -444,12 +430,12 @@
       </div>
     </section>
 
-    <!-- 3. 選手別 出場時間（リアルタイム算出）＆スタッツ一覧 -->
+    <!-- 3. 選手別 出場時間（リアルタイム算出・AT反映）＆スタッツ一覧 -->
     <section class="bg-lucero-card p-3.5 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2">
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-lucero-gold">3. 出場時間・スタッツ集計（リアルタイム算出）</h2>
-          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">通常時間・延長戦を通じた出場分数をリアルタイム算出します。</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">リアルタイム計測および「設定時間 + AT」反映後の出場分数を表示します。</p>
         </div>
       </div>
 
@@ -479,33 +465,72 @@
         ← 前日準備ページへ戻る
       </a>
 
-      <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="admin-only-btn bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm shadow-lg hover:opacity-95 transition">
+      <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm shadow-lg hover:opacity-95 transition">
         当日記録を保存する
       </button>
     </div>
 
   </main>
 
-  <!-- ② アディショナルタイム確認ポップアップ（前半終了・後半終了時の押し忘れ防止） -->
+  <!-- ① 設定時間より短い場合の確認ポップアップ（終了 / キャンセル） -->
+  <div id="short-time-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border-2 border-amber-400 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="border-b border-amber-400/30 pb-2.5">
+        <div class="text-[11px] font-mono font-bold text-amber-300">TIME CHECK / 経過時間確認</div>
+        <h3 id="short-time-title" class="text-base sm:text-lg font-extrabold text-amber-200">設定時間より短い状態です</h3>
+      </div>
+
+      <div class="bg-lucero-dark/80 border border-amber-400/35 rounded-xl p-3.5 space-y-2 text-xs sm:text-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">基準設定時間</span>
+          <span id="short-target-min-label" class="font-mono font-bold text-lucero-gold">-分</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">現在の経過時間</span>
+          <span id="short-elapsed-label" class="font-mono font-bold text-amber-300">-</span>
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        設定時間を間違えていた場合は「終了」を選んでAT入力へ進み、「設定時間 + AT」で計算します。<br />
+        誤タップの場合は「キャンセル」を選ぶと時計を止めずに継続します。
+      </p>
+
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" onclick="cancelShortTimeModal()" class="px-4 py-2 rounded-xl bg-slate-700 text-xs sm:text-sm font-bold text-slate-200 hover:bg-slate-600 transition">
+          キャンセル（継続）
+        </button>
+        <button type="button" onclick="proceedFromShortTimeToAt()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+          終了（AT入力へ）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ①② アディショナルタイム入力モーダル（設定時間 + AT で計算） -->
   <div id="added-time-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
     <div class="bg-lucero-card border-2 border-lucero-gold rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="border-b border-lucero-gold/30 pb-2.5">
-        <div class="text-[11px] font-mono font-bold text-lucero-gold">STOPPAGE TIME CHECK</div>
-        <h3 id="at-modal-title" class="text-base sm:text-lg font-extrabold text-lucero-goldBright">アディショナルタイム確認</h3>
+        <div class="text-[11px] font-mono font-bold text-lucero-gold">STOPPAGE TIME / AT入力</div>
+        <h3 id="at-modal-title" class="text-base sm:text-lg font-extrabold text-lucero-goldBright">アディショナルタイム入力</h3>
       </div>
 
       <p id="at-modal-desc" class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-        終了ボタンの押し忘れやアディショナルタイム分数の反映を確認してください。
+        アディショナルタイム（分）を入力すると「設定時間 + AT」で経過時間・出場時間を計算します。
       </p>
 
       <div class="bg-lucero-dark/80 border border-lucero-gold/35 rounded-xl p-3.5 space-y-3 text-xs sm:text-sm">
-        <div>
-          <label class="block text-xs font-bold text-lucero-gold mb-1">アディショナルタイム（分）</label>
-          <input type="number" min="0" max="30" id="at-minutes-input" value="0" class="w-full bg-lucero-card border border-lucero-gold/50 rounded-lg px-3 py-2 font-mono font-bold text-lucero-goldBright" />
-        </div>
         <div class="flex items-center justify-between text-xs text-slate-300">
-          <span>現在の計測経過時間</span>
-          <span id="at-current-clock-label" class="font-mono font-bold text-lucero-gold">00:00</span>
+          <span>基準設定時間</span>
+          <span id="at-base-target-label" class="font-mono font-bold text-lucero-gold">-分</span>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-lucero-gold mb-1">アディショナルタイム AT（分）</label>
+          <input type="number" min="0" max="30" id="at-minutes-input" value="0" oninput="updateAtCalculatedPreview()" class="w-full bg-lucero-card border border-lucero-gold/50 rounded-lg px-3 py-2 font-mono font-bold text-lucero-goldBright" />
+        </div>
+        <div class="flex items-center justify-between text-xs text-amber-200">
+          <span>計算後の確定分数（設定時間 + AT）</span>
+          <span id="at-calculated-total-label" class="font-mono font-extrabold text-lucero-goldBright">-分</span>
         </div>
       </div>
 
@@ -514,13 +539,13 @@
           キャンセル
         </button>
         <button type="button" onclick="confirmAddedTimeAndProceed()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
-          確定して次へ
+          確定して終了
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ② 延長戦 分数設定ポップアップ -->
+  <!-- 延長戦 分数設定ポップアップ -->
   <div id="et-setup-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
     <div class="bg-lucero-card border-2 border-lucero-gold rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="border-b border-lucero-gold/30 pb-2.5">
@@ -727,26 +752,16 @@
       ]
     };
 
-    /* 進行ステート:
-       'PRE'     -> ボタン: 試合開始
-       '1ST'     -> ボタン: 前半終了（AT確認）
-       'HT'      -> ボタン: 後半開始
-       '2ND'     -> ボタン: 後半終了（AT確認）
-       'TIE_DEC' -> 同点選択中（引き分け / 延長 / PK）
-       'ET_1'    -> 延長前半計測中
-       'ET_2'    -> 延長後半計測中
-       'PK'      -> PK戦中
-       'FT'      -> 試合終了 */
     let flowStage = 'PRE';
-    let pendingAtTargetStage = null;
+    let pendingEndTarget = null; // 'H1_END' | 'H2_END'
+    let pendingEndBaseTargetMinutes = 0;
     let addedTimeH1 = 0;
     let addedTimeH2 = 0;
     let etHalfMinutes = 5;
     let tiebreakerChoice = '';
 
-    /* PK戦状態 */
-    let pkOrder = 'FIRST'; // 'FIRST' | 'SECOND'
-    let pkAttempts = []; // { team: 'LUCERO' | 'OPPONENT', scored: boolean }
+    let pkOrder = 'FIRST';
+    let pkAttempts = [];
 
     let currentSession = null;
     let isAdminEditable = false;
@@ -802,36 +817,26 @@
         rawRole: user.rawRole || ''
       };
 
-      isAdminEditable = typeof isAdminUser === 'function'
-        ? isAdminUser(user)
-        : currentSession.role === 'admin' || currentSession.rawRole === '管理者';
+      /* ログインした全員が当日記録を操作・保存できる仕様 */
+      isAdminEditable = Boolean(currentSession);
 
       const nameEl = document.getElementById('session-user-label');
       const roleEl = document.getElementById('session-role-badge');
-      const bannerInner = document.getElementById('permission-banner-inner');
       const bannerText = document.getElementById('permission-banner-text');
-      const rootEl = document.getElementById('match-root');
 
       nameEl.textContent = currentSession.name;
-
-      if (isAdminEditable) {
-        roleEl.textContent = currentSession.rawRole || '管理者';
-        roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/25 text-lucero-gold border border-lucero-gold/50';
-        bannerInner.className = 'rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-lucero-gold/10 border-lucero-gold/50 text-lucero-goldBright';
-        bannerText.textContent = '管理者権限でログイン中：ライブ計測・交代・ポジション入替・スコア＆カード記録が可能です。';
-        rootEl.classList.remove('readonly-locked');
-      } else {
-        roleEl.textContent = `${currentSession.rawRole || 'スタッフ'} / 閲覧のみ`;
-        roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
-        bannerInner.className = 'rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/15 border-amber-500/50 text-amber-200';
-        bannerText.textContent = '一般スタッフアカウントのため閲覧専用です。';
-        rootEl.classList.add('readonly-locked');
-      }
+      roleEl.textContent = currentSession.rawRole || 'ログイン中';
+      bannerText.textContent = 'ログイン中の全メンバーが当日記録の計測・交代・スコア＆カード登録・保存を行えます。';
 
       return true;
     }
 
-    /* ===== ② リアルタイム時計＆単一進行ボタン ===== */
+    /* ===== リアルタイム時計＆単一進行ボタン ===== */
+    function getHalfSettingMinutes() {
+      const n = Number(activePrepData?.halfDuration || 30);
+      return Number.isFinite(n) && n > 0 ? n : 30;
+    }
+
     function getCurrentElapsedMinutesFloat() {
       return Number((elapsedSeconds / 60).toFixed(1));
     }
@@ -900,6 +905,10 @@
       flowStage = 'PRE';
       tiebreakerChoice = '';
       pkAttempts = [];
+      matchPlayers.forEach((p) => {
+        p.accumulatedMinutes = 0;
+        p.enteredMinute = p.onPitch ? 0 : null;
+      });
       document.getElementById('tiebreaker-choice-panel').classList.add('hidden');
       document.getElementById('extra-time-panel').classList.add('hidden');
       document.getElementById('penalty-shootout-panel').classList.add('hidden');
@@ -931,6 +940,131 @@
       btn.disabled = flowStage === 'TIE_DEC' || flowStage === 'PK' || flowStage === 'FT';
     }
 
+    /* 基準設定時間（前半: halfDuration、後半: halfDuration * 2）と現在経過時間を比較 */
+    function handleHalfEndTap(target) {
+      const halfMin = getHalfSettingMinutes();
+      const targetMin = target === 'H1_END' ? halfMin : halfMin * 2;
+      const elapsedMin = elapsedSeconds / 60;
+
+      pendingEndTarget = target;
+      pendingEndBaseTargetMinutes = targetMin;
+
+      if (elapsedMin < targetMin) {
+        document.getElementById('short-time-title').textContent = target === 'H1_END'
+          ? '前半終了：設定時間より短い状態です'
+          : '後半終了：設定時間より短い状態です';
+        document.getElementById('short-target-min-label').textContent = `${targetMin}分`;
+        document.getElementById('short-elapsed-label').textContent = `${formatClockText(elapsedSeconds)}（${elapsedMin.toFixed(1)}分）`;
+
+        const modal = document.getElementById('short-time-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        openAddedTimeModal(target, targetMin, target === 'H1_END' ? addedTimeH1 : addedTimeH2);
+      }
+    }
+
+    function cancelShortTimeModal() {
+      pendingEndTarget = null;
+      const modal = document.getElementById('short-time-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+      /* キャンセル時は時計を止めずに継続 */
+      startClockTimer();
+    }
+
+    function proceedFromShortTimeToAt() {
+      const target = pendingEndTarget;
+      const targetMin = pendingEndBaseTargetMinutes;
+      const modal = document.getElementById('short-time-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+
+      stopClockTimer();
+      openAddedTimeModal(target, targetMin, target === 'H1_END' ? addedTimeH1 : addedTimeH2);
+    }
+
+    function openAddedTimeModal(target, targetMin, initialAt) {
+      stopClockTimer();
+      pendingEndTarget = target;
+      pendingEndBaseTargetMinutes = targetMin;
+
+      document.getElementById('at-modal-title').textContent = target === 'H1_END'
+        ? '前半終了：アディショナルタイム入力'
+        : '後半終了：アディショナルタイム入力';
+      document.getElementById('at-modal-desc').textContent =
+        'アディショナルタイム（分）を入力すると「設定時間 + AT」で経過時間・出場時間を計算します。';
+      document.getElementById('at-base-target-label').textContent = `${targetMin}分`;
+      document.getElementById('at-minutes-input').value = String(initialAt ?? 0);
+      updateAtCalculatedPreview();
+
+      const atModal = document.getElementById('added-time-modal');
+      atModal.classList.remove('hidden');
+      atModal.classList.add('flex');
+    }
+
+    function updateAtCalculatedPreview() {
+      const atMin = Math.max(0, parseInt(document.getElementById('at-minutes-input').value || '0', 10) || 0);
+      const totalMin = pendingEndBaseTargetMinutes + atMin;
+      document.getElementById('at-calculated-total-label').textContent = `${totalMin}分（${pendingEndBaseTargetMinutes}+${atMin}）`;
+    }
+
+    function closeAddedTimeModal() {
+      pendingEndTarget = null;
+      const atModal = document.getElementById('added-time-modal');
+      atModal.classList.remove('flex');
+      atModal.classList.add('hidden');
+    }
+
+    /* 確定した「設定時間 + AT」を試合経過時間＆出場時間に反映 */
+    function applyCalculatedMinutesToMatch(calculatedMinutes) {
+      const prevMin = getCurrentElapsedMinutesFloat();
+      const finalMin = Math.max(prevMin, Number(calculatedMinutes));
+
+      matchPlayers.forEach((p) => {
+        if (p.onPitch && p.enteredMinute !== null && p.enteredMinute !== undefined) {
+          const span = Math.max(0, Number((finalMin - Number(p.enteredMinute)).toFixed(1)));
+          p.accumulatedMinutes = Number(((p.accumulatedMinutes || 0) + span).toFixed(1));
+          p.enteredMinute = finalMin;
+        }
+      });
+
+      elapsedSeconds = Math.round(finalMin * 60);
+      updateClockDisplay();
+    }
+
+    function confirmAddedTimeAndProceed() {
+      const atMin = Math.max(0, parseInt(document.getElementById('at-minutes-input').value || '0', 10) || 0);
+      const target = pendingEndTarget;
+      const calculatedTotalMin = pendingEndBaseTargetMinutes + atMin;
+      closeAddedTimeModal();
+
+      if (target === 'H1_END') {
+        addedTimeH1 = atMin;
+        applyCalculatedMinutesToMatch(calculatedTotalMin);
+        flowStage = 'HT';
+        syncFlowUi();
+        renderAllMatchViews();
+        return;
+      }
+
+      if (target === 'H2_END') {
+        addedTimeH2 = atMin;
+        applyCalculatedMinutesToMatch(calculatedTotalMin);
+        const s = getScoresState();
+        if (s.totalLucero === s.totalOpp) {
+          flowStage = 'TIE_DEC';
+          document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
+          document.getElementById('tiebreaker-message').textContent =
+            `後半終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。引き分け・延長・PKを選択してください。`;
+        } else {
+          flowStage = 'FT';
+        }
+        syncFlowUi();
+        renderAllMatchViews();
+      }
+    }
+
     function handleSingleFlowButton() {
       if (!isAdminEditable) return;
 
@@ -942,8 +1076,7 @@
       }
 
       if (flowStage === '1ST') {
-        stopClockTimer();
-        openAddedTimeModal('H1_END');
+        handleHalfEndTap('H1_END');
         return;
       }
 
@@ -955,8 +1088,7 @@
       }
 
       if (flowStage === '2ND') {
-        stopClockTimer();
-        openAddedTimeModal('H2_END');
+        handleHalfEndTap('H2_END');
         return;
       }
 
@@ -982,60 +1114,6 @@
           flowStage = 'FT';
         }
         syncFlowUi();
-      }
-    }
-
-    /* アディショナルタイム確認ポップアップ */
-    function openAddedTimeModal(target) {
-      pendingAtTargetStage = target;
-      const isFirstHalf = target === 'H1_END';
-      document.getElementById('at-modal-title').textContent = isFirstHalf
-        ? '前半終了：アディショナルタイム確認'
-        : '後半終了：アディショナルタイム確認';
-      document.getElementById('at-modal-desc').textContent = isFirstHalf
-        ? '前半終了ボタンの押し忘れはありませんか？アディショナルタイム（分）を確認してハーフタイムへ進みます。'
-        : '後半終了ボタンの押し忘れはありませんか？アディショナルタイム（分）を確認して後半終了処理を確定します。';
-      document.getElementById('at-minutes-input').value = String(isFirstHalf ? addedTimeH1 : addedTimeH2);
-      document.getElementById('at-current-clock-label').textContent = formatClockText(elapsedSeconds);
-
-      const modal = document.getElementById('added-time-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeAddedTimeModal() {
-      pendingAtTargetStage = null;
-      const modal = document.getElementById('added-time-modal');
-      modal.classList.remove('flex');
-      modal.classList.add('hidden');
-    }
-
-    function confirmAddedTimeAndProceed() {
-      const atMin = Math.max(0, parseInt(document.getElementById('at-minutes-input').value || '0', 10) || 0);
-      const target = pendingAtTargetStage;
-      closeAddedTimeModal();
-
-      if (target === 'H1_END') {
-        addedTimeH1 = atMin;
-        flowStage = 'HT';
-        syncFlowUi();
-        updateClockDisplay();
-        return;
-      }
-
-      if (target === 'H2_END') {
-        addedTimeH2 = atMin;
-        const s = getScoresState();
-        if (s.totalLucero === s.totalOpp) {
-          flowStage = 'TIE_DEC';
-          document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
-          document.getElementById('tiebreaker-message').textContent =
-            `後半終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。引き分け・延長・PKを選択してください。`;
-        } else {
-          flowStage = 'FT';
-        }
-        syncFlowUi();
-        updateClockDisplay();
       }
     }
 
@@ -1131,13 +1209,13 @@
       const oppName = activePrepData?.opponent || 'OPPONENT';
 
       if (pkOrder === 'FIRST') {
-        firstBtn.className = 'admin-only-btn px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright';
-        secondBtn.className = 'admin-only-btn px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40';
+        firstBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright';
+        secondBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40';
         lRole.textContent = 'LUCERO KYOTO（先攻）';
         oRole.textContent = `${oppName}（後攻）`;
       } else {
-        firstBtn.className = 'admin-only-btn px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40';
-        secondBtn.className = 'admin-only-btn px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright';
+        firstBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40';
+        secondBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright';
         lRole.textContent = 'LUCERO KYOTO（後攻）';
         oRole.textContent = `${oppName}（先攻）`;
       }
@@ -1417,10 +1495,10 @@
       if (!btn) return;
       if (posSwapMode) {
         btn.textContent = '🔀 ポジション入替モード: ON';
-        btn.className = 'admin-only-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition bg-lucero-gold text-lucero-dark border-lucero-goldBright shadow';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold border transition bg-lucero-gold text-lucero-dark border-lucero-goldBright shadow';
       } else {
         btn.textContent = '🔀 ポジション入替モード: OFF';
-        btn.className = 'admin-only-btn px-3 py-1.5 rounded-lg text-xs font-extrabold border transition bg-lucero-dark text-lucero-gold border-lucero-gold/50 hover:bg-lucero-gold/15';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold border transition bg-lucero-dark text-lucero-gold border-lucero-gold/50 hover:bg-lucero-gold/15';
       }
     }
 
@@ -2103,7 +2181,7 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'admin-only-btn px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-bold hover:bg-rose-500/30';
+        delBtn.className = 'px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-bold hover:bg-rose-500/30';
         delBtn.textContent = '削除';
         delBtn.addEventListener('click', () => removeMatchEvent(evt.id));
 
@@ -2136,7 +2214,7 @@
 
     async function saveMatchRecord() {
       if (!isAdminEditable) {
-        alert('管理者権限がないため保存できません。');
+        alert('ログイン情報が確認できません。');
         return;
       }
 
@@ -2156,7 +2234,7 @@
         matchDate: activePrepData?.matchDate || '',
         opponent: activePrepData?.opponent || '',
         venue: activePrepData?.venue || '',
-        halfDuration: activePrepData?.halfDuration || 30,
+        halfDuration: getHalfSettingMinutes(),
         system: currentSystem,
         flowStage,
         addedTimeH1,
