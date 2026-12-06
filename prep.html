@@ -504,6 +504,19 @@
 
   <script src="auth.js"></script>
   <script>
+    /* 試合出場管理表 専用 GAS WebApp URL */
+    const MATCH_GAS_URL = 'https://script.google.com/macros/s/AKfycbysqy2E5yk-25BTQvs2h7nxRKuwpSS1MJshJRJeyRHzYAKhPTvKL61hob641Selvwd2Xw/exec';
+
+    function getMatchApiUrl() {
+      if (typeof MATCH_GAS_URL === 'string' && MATCH_GAS_URL.trim()) {
+        return MATCH_GAS_URL.trim();
+      }
+      if (typeof GAS_URL === 'string' && GAS_URL.trim()) {
+        return GAS_URL.trim();
+      }
+      return '';
+    }
+
     const STORAGE_KEYS = {
       PREPS: 'lucero_match_preps_v1',
       TOURNAMENTS: 'lucero_tournament_master_v1',
@@ -724,13 +737,14 @@
     }
 
     async function fetchTournamentsFromGas() {
-      if (typeof GAS_URL !== 'string' || !GAS_URL.trim()) {
-        console.warn('GAS_URL が auth.js に定義されていません。');
+      const apiUrl = getMatchApiUrl();
+      if (!apiUrl) {
+        console.warn('MATCH_GAS_URL が設定されていません。');
         return null;
       }
 
       try {
-        const url = new URL(GAS_URL);
+        const url = new URL(apiUrl);
         url.searchParams.set('action', 'getMasters');
         url.searchParams.set('sheet', MASTER_SHEET_NAME);
         url.searchParams.set('spreadsheetId', MASTER_SPREADSHEET_ID);
@@ -748,7 +762,7 @@
       }
 
       try {
-        const res = await fetch(GAS_URL, {
+        const res = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -800,7 +814,7 @@
           badgeEl.className = 'text-[10px] font-mono text-amber-300';
         }
         if (showAlertOnDone) {
-          alert('GASから大会マスタを取得できませんでした。GAS側の doGet/doPost に action="getMasters" が追加・新バージョンでデプロイされているか確認してください。');
+          alert('GASから大会マスタを取得できませんでした。GAS側のデプロイ設定（アクセスできるユーザー: 全員）を確認してください。');
         }
       }
     }
@@ -883,9 +897,10 @@
         saveCachedTournamentMaster(list);
       }
 
-      if (typeof GAS_URL === 'string' && GAS_URL.trim()) {
+      const apiUrl = getMatchApiUrl();
+      if (apiUrl) {
         try {
-          await fetch(GAS_URL, {
+          await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
@@ -2001,19 +2016,26 @@
       );
 
       let gasSynced = false;
-      if (typeof GAS_URL === 'string' && GAS_URL.trim()) {
+      const apiUrl = getMatchApiUrl();
+      if (apiUrl) {
         try {
-          const res = await fetch(GAS_URL, {
+          const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'savePrep',
               sheet: '試合前準備',
               user: currentSession,
+              userId: currentSession?.userId || '',
+              userName: currentSession?.name || '',
+              ...payload,
               data: payload
             })
           });
-          if (res.ok) gasSynced = true;
+          if (res.ok) {
+            const json = await res.json();
+            gasSynced = Boolean(json && (json.ok || json.status === 'success'));
+          }
         } catch (err) {
           console.warn('GAS sync skipped/failed:', err);
         }
