@@ -101,7 +101,7 @@
           </div>
         </div>
 
-        <!-- ④ 大会名の下に会場名とハーフ時間を1列で表記 -->
+        <!-- 大会名の下に会場名とハーフ時間を1列で表記 -->
         <div class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg px-3 py-2 flex items-center justify-between gap-4">
           <div class="min-w-0 flex items-center gap-2">
             <span class="text-[10px] text-amber-200/70 shrink-0">会場:</span>
@@ -115,9 +115,8 @@
       </div>
     </section>
 
-    <!-- 1. Googleライブスコア風スコアボード＆単一進行ボタン時計＆延長・PK対応 -->
+    <!-- 1. スコアボード＆単一進行ボタン時計＆延長・PK対応 -->
     <section class="bg-lucero-card p-3.5 sm:p-6 rounded-2xl border-2 border-lucero-gold/60 space-y-4 sm:space-y-5 shadow-xl">
-      <!-- 単一進行ボタン＋リアルタイム時計バー（⑥ リセットボタン削除） -->
       <div class="bg-lucero-dark/90 border border-lucero-gold/45 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
           <span id="match-phase-badge" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/45">
@@ -135,58 +134,49 @@
         </div>
       </div>
 
-      <!-- Googleライブスコア風 センタースコアカード（⑦ 前半・後半サブ表記を削除しバランス再調整） -->
-      <div class="bg-gradient-to-b from-[#172244] to-lucero-dark border border-lucero-gold/50 rounded-2xl px-4 py-6 sm:px-6 sm:py-7 shadow-inner space-y-5">
+      <!-- センタースコアカード（HOME/AWAY削除＆バランス再調整＆前半/後半表示専用） -->
+      <div class="bg-gradient-to-b from-[#172244] to-lucero-dark border border-lucero-gold/50 rounded-2xl px-4 py-7 sm:px-8 sm:py-9 shadow-inner space-y-5">
         <div class="flex items-center justify-center gap-2.5 text-xs font-extrabold tracking-wide text-lucero-gold">
           <span id="google-score-phase-label">PRE-MATCH</span>
           <span id="google-score-clock-sub" class="font-mono text-amber-200/85">00:00</span>
         </div>
 
-        <div class="grid grid-cols-3 items-center gap-2 sm:gap-5 max-w-3xl mx-auto text-center py-1">
-          <div class="flex flex-col items-center justify-center gap-1 min-w-0">
-            <div class="text-sm sm:text-xl font-black text-white leading-snug break-words w-full">LUCERO KYOTO</div>
-            <div class="text-[10px] font-bold text-lucero-gold/80 tracking-wider">HOME</div>
+        <div class="grid grid-cols-3 items-center gap-3 sm:gap-6 max-w-3xl mx-auto text-center py-2">
+          <div class="flex items-center justify-center min-w-0">
+            <div class="text-base sm:text-2xl font-black text-white leading-snug break-words w-full">LUCERO KYOTO</div>
           </div>
 
-          <div class="flex items-center justify-center gap-3 sm:gap-5">
+          <div class="flex items-center justify-center gap-3 sm:gap-6">
             <span id="score-lucero-total" class="text-4xl sm:text-6xl font-black font-mono text-lucero-goldBright leading-none">0</span>
             <span class="text-2xl sm:text-3xl font-bold text-slate-400">-</span>
             <span id="score-opp-total" class="text-4xl sm:text-6xl font-black font-mono text-white leading-none">0</span>
           </div>
 
-          <div class="flex flex-col items-center justify-center gap-1 min-w-0">
-            <div id="opp-team-label" class="text-sm sm:text-xl font-black text-slate-200 leading-snug break-words w-full">OPPONENT</div>
-            <div class="text-[10px] font-bold text-slate-400 tracking-wider">AWAY</div>
+          <div class="flex items-center justify-center min-w-0">
+            <div id="opp-team-label" class="text-base sm:text-2xl font-black text-slate-200 leading-snug break-words w-full">OPPONENT</div>
           </div>
         </div>
 
+        <!-- 前半・後半（および延長・PK）は修正不可の表示専用 -->
         <div class="pt-4 border-t border-lucero-gold/25 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-xs">
-          <div class="flex items-center gap-1.5 bg-lucero-card/80 border border-lucero-gold/30 rounded-lg px-2.5 py-1">
+          <div class="flex items-center gap-2 bg-lucero-card/85 border border-lucero-gold/30 rounded-lg px-3 py-1.5">
             <span class="text-amber-200/80 font-bold">前半</span>
-            <input type="number" min="0" id="score-h1-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-gold/40 rounded text-center font-mono font-bold text-lucero-goldBright" />
-            <span class="text-slate-400">-</span>
-            <input type="number" min="0" id="score-h1-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-border rounded text-center font-mono font-bold text-slate-200" />
+            <span id="display-h1-score" class="font-mono font-extrabold text-lucero-goldBright">0 - 0</span>
           </div>
 
-          <div class="flex items-center gap-1.5 bg-lucero-card/80 border border-lucero-gold/30 rounded-lg px-2.5 py-1">
+          <div class="flex items-center gap-2 bg-lucero-card/85 border border-lucero-gold/30 rounded-lg px-3 py-1.5">
             <span class="text-amber-200/80 font-bold">後半</span>
-            <input type="number" min="0" id="score-h2-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-gold/40 rounded text-center font-mono font-bold text-lucero-goldBright" />
-            <span class="text-slate-400">-</span>
-            <input type="number" min="0" id="score-h2-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-border rounded text-center font-mono font-bold text-slate-200" />
+            <span id="display-h2-score" class="font-mono font-extrabold text-lucero-goldBright">0 - 0</span>
           </div>
 
-          <div id="row-score-et" class="hidden items-center gap-1.5 bg-lucero-card/80 border border-lucero-gold/45 rounded-lg px-2.5 py-1">
+          <div id="row-score-et" class="hidden items-center gap-2 bg-lucero-card/85 border border-lucero-gold/45 rounded-lg px-3 py-1.5">
             <span class="text-lucero-gold font-bold">延長</span>
-            <input type="number" min="0" id="score-et-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-gold/50 rounded text-center font-mono font-bold text-lucero-gold" />
-            <span class="text-slate-400">-</span>
-            <input type="number" min="0" id="score-et-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-border rounded text-center font-mono font-bold text-slate-200" />
+            <span id="display-et-score" class="font-mono font-extrabold text-lucero-gold">0 - 0</span>
           </div>
 
-          <div id="row-score-pk" class="hidden items-center gap-1.5 bg-lucero-card/80 border border-amber-400/50 rounded-lg px-2.5 py-1">
+          <div id="row-score-pk" class="hidden items-center gap-2 bg-lucero-card/85 border border-amber-400/50 rounded-lg px-3 py-1.5">
             <span class="text-amber-300 font-bold">PK</span>
-            <input type="number" min="0" id="score-pk-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-amber-400/50 rounded text-center font-mono font-bold text-amber-300" />
-            <span class="text-slate-400">-</span>
-            <input type="number" min="0" id="score-pk-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="w-10 bg-lucero-dark border border-lucero-border rounded text-center font-mono font-bold text-slate-200" />
+            <span id="display-pk-score" class="font-mono font-extrabold text-amber-300">0 - 0</span>
           </div>
         </div>
       </div>
@@ -305,7 +295,7 @@
         </div>
       </div>
 
-      <!-- スコア下部：得点ポップアップ／カードポップアップ／失点ボタン（⑧「（相手+1）」削除） -->
+      <!-- スコア下部：得点ポップアップ／カードポップアップ／失点ボタン -->
       <div class="bg-lucero-dark/75 border-2 border-lucero-gold/50 rounded-2xl p-3.5 sm:p-4 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <button type="button" onclick="openGoalModal()" class="py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-black text-xs sm:text-base shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
@@ -321,7 +311,6 @@
           </button>
         </div>
 
-        <!-- ⑨ アシスト・ゴール等の履歴は削除ボタンまで1行に収まるよう調整 -->
         <div id="match-events-list" class="space-y-1.5 bg-lucero-card/60 border border-lucero-gold/30 rounded-xl p-2.5 min-h-[60px]">
           <p class="text-xs text-slate-500 text-center py-2">得点・アシスト・カード・失点記録はまだありません。</p>
         </div>
@@ -339,11 +328,10 @@
             </span>
           </div>
           <p class="text-[11px] sm:text-xs text-amber-200/85">
-            出場中同士をタップでポジション入替（常時ON）／出場中とサブをタップで選手交代（確認画面あり）
+            出場中同士をタップでポジション入替／出場中とサブをタップで選手交代（確認画面あり）
           </p>
         </div>
 
-        <!-- ⑩ ポジション入替モード常時ONのため切替ボタンを削除 -->
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button type="button" id="btn-clear-tap-selection" onclick="clearTapSelection()" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-600">
             選択解除
@@ -352,13 +340,7 @@
           <div class="flex items-center gap-1.5 ml-auto sm:ml-0">
             <span class="text-xs text-slate-400">システム:</span>
             <select id="formation-select" onchange="onLiveFormationChange(this.value)" class="bg-lucero-dark border border-lucero-gold/50 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-lucero-goldBright font-bold">
-              <option value="4-3-3">4-3-3</option>
-              <option value="4-2-3-1">4-2-3-1</option>
-              <option value="4-1-4-1">4-1-4-1</option>
-              <option value="4-4-2">4-4-2 (Flat)</option>
-              <option value="4-4-2-diamond">4-4-2 (Diamond)</option>
-              <option value="3-2-3-2">3-2-3-2</option>
-              <option value="3-2-4-1">3-2-4-1</option>
+              <option value="4-3-3">4-3-3（11人制）</option>
             </select>
           </div>
         </div>
@@ -422,7 +404,7 @@
       </div>
     </section>
 
-    <!-- 3. 選手別 出場時間・スタッツ集計（⑪⑫⑬ 修正反映） -->
+    <!-- 3. 選手別 出場時間・スタッツ集計 -->
     <section class="bg-lucero-card p-3.5 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2">
         <div>
@@ -801,10 +783,41 @@
       ]
     };
 
+    const SYSTEM_DISPLAY_NAMES = {
+      '4-3-3': '4-3-3（11人制）',
+      '4-2-3-1': '4-2-3-1（11人制）',
+      '4-1-4-1': '4-1-4-1（11人制）',
+      '4-4-2': '4-4-2 フラット（11人制）',
+      '4-4-2-diamond': '4-4-2 ダイヤモンド（11人制）',
+      '3-2-3-2': '3-2-3-2（11人制）',
+      '3-2-4-1': '3-2-4-1（11人制）',
+      '1-4-4-1': '1-4-4-1（10人制）',
+      '1-4-3-2': '1-4-3-2（10人制）',
+      '1-3-4-2': '1-3-4-2（10人制）',
+      '1-3-3-3': '1-3-3-3（10人制）',
+      '1-4-4': '1-4-4（9人制）',
+      '1-4-3-1': '1-4-3-1（9人制）',
+      '1-3-4-1': '1-3-4-1（9人制）',
+      '1-3-3-2': '1-3-3-2（9人制）',
+      '1-4-3': '1-4-3（8人制）',
+      '1-5-2': '1-5-2（8人制）'
+    };
+
     const FORMATIONS_BY_COUNT = {
       10: ['1-4-4-1', '1-4-3-2', '1-3-4-2', '1-3-3-3'],
       9: ['1-4-4', '1-4-3-1', '1-3-4-1', '1-3-3-2'],
       8: ['1-4-3', '1-5-2']
+    };
+
+    let periodScores = {
+      h1Lucero: 0,
+      h1Opp: 0,
+      h2Lucero: 0,
+      h2Opp: 0,
+      etLucero: 0,
+      etOpp: 0,
+      pkLucero: 0,
+      pkOpp: 0
     };
 
     let flowStage = 'PRE';
@@ -827,7 +840,6 @@
     let substitutions = [];
     let matchEvents = [];
 
-    /* ⑩ ポジション入替モードは常にON */
     const posSwapMode = true;
     let selectedPlayerIndex = null;
     let pendingSubPair = null;
@@ -835,6 +847,19 @@
     let clockIntervalId = null;
     let clockRunning = false;
     let elapsedSeconds = 0;
+
+    function normalizeSystemCode(rawSystem) {
+      const s = String(rawSystem || '').trim();
+      if (!s) return '4-3-3';
+      // 時間表記（例: "30分", "20分×2", "15", "00:30"）を除外
+      if (/分|時間|half|min|\d+\s*[:：]\s*\d+/i.test(s)) return '4-3-3';
+      if (/^\d+$/.test(s)) return '4-3-3';
+      if (FORMATION_TEMPLATES[s]) return s;
+      const lower = s.toLowerCase();
+      if (lower.includes('diamond')) return '4-4-2-diamond';
+      const matched = Object.keys(FORMATION_TEMPLATES).find((k) => s.includes(k));
+      return matched || '4-3-3';
+    }
 
     function getMatchApiUrl() {
       if (typeof MATCH_GAS_URL === 'string' && MATCH_GAS_URL.trim()) {
@@ -1247,15 +1272,15 @@
       }
     }
 
+    function syncPkScoresFromAttempts() {
+      periodScores.pkLucero = pkAttempts.filter((a) => a.team === 'LUCERO' && a.scored).length;
+      periodScores.pkOpp = pkAttempts.filter((a) => a.team === 'OPPONENT' && a.scored).length;
+    }
+
     function recordPkAttempt(team, scored) {
       if (!isAdminEditable) return;
       pkAttempts.push({ team, scored });
-
-      const luceroGoals = pkAttempts.filter((a) => a.team === 'LUCERO' && a.scored).length;
-      const oppGoals = pkAttempts.filter((a) => a.team === 'OPPONENT' && a.scored).length;
-      document.getElementById('score-pk-lucero').value = String(luceroGoals);
-      document.getElementById('score-pk-opp').value = String(oppGoals);
-
+      syncPkScoresFromAttempts();
       renderPkAttempts();
       recalculateScoresAndCheckDraw();
     }
@@ -1263,10 +1288,7 @@
     function undoLastPkAttempt() {
       if (!isAdminEditable || pkAttempts.length === 0) return;
       pkAttempts.pop();
-      const luceroGoals = pkAttempts.filter((a) => a.team === 'LUCERO' && a.scored).length;
-      const oppGoals = pkAttempts.filter((a) => a.team === 'OPPONENT' && a.scored).length;
-      document.getElementById('score-pk-lucero').value = String(luceroGoals);
-      document.getElementById('score-pk-opp').value = String(oppGoals);
+      syncPkScoresFromAttempts();
       renderPkAttempts();
       recalculateScoresAndCheckDraw();
     }
@@ -1398,6 +1420,12 @@
       tiebreakerChoice = '';
       pkAttempts = [];
       selectedPlayerIndex = null;
+      periodScores = {
+        h1Lucero: 0, h1Opp: 0,
+        h2Lucero: 0, h2Opp: 0,
+        etLucero: 0, etOpp: 0,
+        pkLucero: 0, pkOpp: 0
+      };
 
       activePrepData = found;
       document.getElementById('active-prep-id').textContent = found.prepId || '-';
@@ -1410,7 +1438,7 @@
       document.getElementById('summary-half').textContent = `${found.halfDuration || 30}分ハーフ`;
       document.getElementById('opp-team-label').textContent = found.opponent || 'OPPONENT';
 
-      currentSystem = found.system || '4-3-3';
+      currentSystem = normalizeSystemCode(found.system);
       rebuildFormationSelectOptions();
 
       const prepLink = `prep.html?prepId=${encodeURIComponent(found.prepId)}`;
@@ -1445,7 +1473,7 @@
         if (Array.isArray(existing.players) && existing.players.length > 0) {
           matchPlayers = existing.players;
         }
-        currentSystem = existing.system || currentSystem;
+        currentSystem = normalizeSystemCode(existing.system || currentSystem);
         substitutions = Array.isArray(existing.substitutions) ? existing.substitutions : [];
         matchEvents = Array.isArray(existing.events) ? existing.events : [];
         tiebreakerChoice = existing.tiebreakerChoice || '';
@@ -1458,25 +1486,19 @@
         pkAttempts = Array.isArray(existing.pkAttempts) ? existing.pkAttempts : [];
 
         const sc = existing.scores || {};
-        document.getElementById('score-h1-lucero').value = sc.h1Lucero ?? 0;
-        document.getElementById('score-h1-opp').value = sc.h1Opp ?? 0;
-        document.getElementById('score-h2-lucero').value = sc.h2Lucero ?? 0;
-        document.getElementById('score-h2-opp').value = sc.h2Opp ?? 0;
-        document.getElementById('score-et-lucero').value = sc.etLucero ?? 0;
-        document.getElementById('score-et-opp').value = sc.etOpp ?? 0;
-        document.getElementById('score-pk-lucero').value = sc.pkLucero ?? 0;
-        document.getElementById('score-pk-opp').value = sc.pkOpp ?? 0;
+        periodScores = {
+          h1Lucero: Number(sc.h1Lucero ?? 0),
+          h1Opp: Number(sc.h1Opp ?? 0),
+          h2Lucero: Number(sc.h2Lucero ?? 0),
+          h2Opp: Number(sc.h2Opp ?? 0),
+          etLucero: Number(sc.etLucero ?? 0),
+          etOpp: Number(sc.etOpp ?? 0),
+          pkLucero: Number(sc.pkLucero ?? 0),
+          pkOpp: Number(sc.pkOpp ?? 0)
+        };
       } else {
         substitutions = [];
         matchEvents = [];
-        document.getElementById('score-h1-lucero').value = 0;
-        document.getElementById('score-h1-opp').value = 0;
-        document.getElementById('score-h2-lucero').value = 0;
-        document.getElementById('score-h2-opp').value = 0;
-        document.getElementById('score-et-lucero').value = 0;
-        document.getElementById('score-et-opp').value = 0;
-        document.getElementById('score-pk-lucero').value = 0;
-        document.getElementById('score-pk-opp').value = 0;
       }
 
       document.getElementById('extra-time-panel').classList.toggle('hidden', !(flowStage === 'ET_1' || flowStage === 'ET_2' || tiebreakerChoice === 'ET'));
@@ -1487,6 +1509,10 @@
       updateClockDisplay();
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
+    }
+
+    function getSystemLabel(code) {
+      return SYSTEM_DISPLAY_NAMES[code] || code;
     }
 
     function adjustFormationForPitchCount() {
@@ -1509,19 +1535,19 @@
       const countOptions = FORMATIONS_BY_COUNT[pitchCount];
 
       const options = countOptions
-        ? countOptions.map((code) => ({ value: code, label: `${code} (${pitchCount}人制)` }))
+        ? countOptions.map((code) => ({ value: code, label: getSystemLabel(code) }))
         : [
-            { value: '4-3-3', label: '4-3-3' },
-            { value: '4-2-3-1', label: '4-2-3-1' },
-            { value: '4-1-4-1', label: '4-1-4-1' },
-            { value: '4-4-2', label: '4-4-2 (Flat)' },
-            { value: '4-4-2-diamond', label: '4-4-2 (Diamond)' },
-            { value: '3-2-3-2', label: '3-2-3-2' },
-            { value: '3-2-4-1', label: '3-2-4-1' }
+            { value: '4-3-3', label: getSystemLabel('4-3-3') },
+            { value: '4-2-3-1', label: getSystemLabel('4-2-3-1') },
+            { value: '4-1-4-1', label: getSystemLabel('4-1-4-1') },
+            { value: '4-4-2', label: getSystemLabel('4-4-2') },
+            { value: '4-4-2-diamond', label: getSystemLabel('4-4-2-diamond') },
+            { value: '3-2-3-2', label: getSystemLabel('3-2-3-2') },
+            { value: '3-2-4-1', label: getSystemLabel('3-2-4-1') }
           ];
 
       if (!options.some((o) => o.value === currentSystem)) {
-        options.unshift({ value: currentSystem, label: currentSystem });
+        options.unshift({ value: currentSystem, label: getSystemLabel(currentSystem) });
       }
 
       select.innerHTML = options
@@ -1541,7 +1567,7 @@
 
     function onLiveFormationChange(newSystem) {
       if (!isAdminEditable) return;
-      currentSystem = newSystem;
+      currentSystem = normalizeSystemCode(newSystem);
       applyPositionsFromCurrentSystem();
       selectedPlayerIndex = null;
       renderAllMatchViews();
@@ -1738,16 +1764,7 @@
     }
 
     function getScoresState() {
-      const n = (id) => Math.max(0, parseInt(document.getElementById(id)?.value || '0', 10) || 0);
-      const h1Lucero = n('score-h1-lucero');
-      const h1Opp = n('score-h1-opp');
-      const h2Lucero = n('score-h2-lucero');
-      const h2Opp = n('score-h2-opp');
-      const etLucero = n('score-et-lucero');
-      const etOpp = n('score-et-opp');
-      const pkLucero = n('score-pk-lucero');
-      const pkOpp = n('score-pk-opp');
-
+      const { h1Lucero, h1Opp, h2Lucero, h2Opp, etLucero, etOpp, pkLucero, pkOpp } = periodScores;
       const showEt = tiebreakerChoice === 'ET' || etLucero > 0 || etOpp > 0;
       const showPk = tiebreakerChoice === 'PK' || pkLucero > 0 || pkOpp > 0;
 
@@ -1764,6 +1781,11 @@
       const s = getScoresState();
       document.getElementById('score-lucero-total').textContent = String(s.totalLucero);
       document.getElementById('score-opp-total').textContent = String(s.totalOpp);
+
+      document.getElementById('display-h1-score').textContent = `${s.h1Lucero} - ${s.h1Opp}`;
+      document.getElementById('display-h2-score').textContent = `${s.h2Lucero} - ${s.h2Opp}`;
+      document.getElementById('display-et-score').textContent = `${s.etLucero} - ${s.etOpp}`;
+      document.getElementById('display-pk-score').textContent = `${s.pkLucero} - ${s.pkOpp}`;
 
       const etRow = document.getElementById('row-score-et');
       const pkRow = document.getElementById('row-score-pk');
@@ -1822,11 +1844,13 @@
     }
 
     function incrementLuceroPeriodScore(stage) {
-      const inputId = (stage === 'ET_1' || stage === 'ET_2')
-        ? 'score-et-lucero'
-        : (stage === '2ND' ? 'score-h2-lucero' : 'score-h1-lucero');
-      const el = document.getElementById(inputId);
-      el.value = String((parseInt(el.value || '0', 10) || 0) + 1);
+      if (stage === 'ET_1' || stage === 'ET_2') {
+        periodScores.etLucero += 1;
+      } else if (stage === '2ND') {
+        periodScores.h2Lucero += 1;
+      } else {
+        periodScores.h1Lucero += 1;
+      }
     }
 
     function submitGoalModal() {
@@ -1992,11 +2016,13 @@
     function addConcededGoal() {
       if (!isAdminEditable) return;
       const minute = getCurrentElapsedMinutesInt();
-      const inputId = (flowStage === 'ET_1' || flowStage === 'ET_2')
-        ? 'score-et-opp'
-        : (flowStage === '2ND' ? 'score-h2-opp' : 'score-h1-opp');
-      const el = document.getElementById(inputId);
-      el.value = String((parseInt(el.value || '0', 10) || 0) + 1);
+      if (flowStage === 'ET_1' || flowStage === 'ET_2') {
+        periodScores.etOpp += 1;
+      } else if (flowStage === '2ND') {
+        periodScores.h2Opp += 1;
+      } else {
+        periodScores.h1Opp += 1;
+      }
 
       matchEvents.unshift({
         id: `EVT-CG-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -2029,17 +2055,21 @@
       }
 
       if (evt.type === 'GOAL') {
-        const inputId = (evt.phase === 'ET_1' || evt.phase === 'ET_2')
-          ? 'score-et-lucero'
-          : (evt.phase === '2ND' ? 'score-h2-lucero' : 'score-h1-lucero');
-        const el = document.getElementById(inputId);
-        el.value = String(Math.max(0, (parseInt(el.value || '0', 10) || 0) - 1));
+        if (evt.phase === 'ET_1' || evt.phase === 'ET_2') {
+          periodScores.etLucero = Math.max(0, periodScores.etLucero - 1);
+        } else if (evt.phase === '2ND') {
+          periodScores.h2Lucero = Math.max(0, periodScores.h2Lucero - 1);
+        } else {
+          periodScores.h1Lucero = Math.max(0, periodScores.h1Lucero - 1);
+        }
       } else if (evt.type === 'CONCEDED') {
-        const inputId = (evt.phase === 'ET_1' || evt.phase === 'ET_2')
-          ? 'score-et-opp'
-          : (evt.phase === '2ND' ? 'score-h2-opp' : 'score-h1-opp');
-        const el = document.getElementById(inputId);
-        el.value = String(Math.max(0, (parseInt(el.value || '0', 10) || 0) - 1));
+        if (evt.phase === 'ET_1' || evt.phase === 'ET_2') {
+          periodScores.etOpp = Math.max(0, periodScores.etOpp - 1);
+        } else if (evt.phase === '2ND') {
+          periodScores.h2Opp = Math.max(0, periodScores.h2Opp - 1);
+        } else {
+          periodScores.h1Opp = Math.max(0, periodScores.h1Opp - 1);
+        }
       }
 
       matchEvents.splice(idx, 1);
@@ -2210,7 +2240,6 @@
       }
     }
 
-    /* ⑪ 「ピッチ中」→「出場中」に修正 */
     function renderPlayerMinutesTable() {
       const tbody = document.getElementById('player-minutes-tbody');
       tbody.innerHTML = '';
@@ -2245,7 +2274,7 @@
       });
     }
 
-    /* ⑨ アシスト・ゴール等の履歴は削除ボタンまで1行に収まるよう調整 */
+    /* 試合経過の［LUCERO］や［相手］表記を削除 */
     function renderMatchEventsList() {
       const box = document.getElementById('match-events-list');
       box.innerHTML = '';
@@ -2266,7 +2295,6 @@
 
       matchEvents.forEach((evt) => {
         const meta = map[evt.type] || { label: evt.type, cls: 'bg-slate-800 text-slate-200 border-slate-600' };
-        const teamLabel = evt.team === 'LUCERO' ? 'LUCERO' : '相手';
 
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 bg-lucero-dark/90 border border-lucero-gold/25 rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs overflow-x-auto';
@@ -2276,7 +2304,6 @@
         left.innerHTML = `
           <span class="font-mono font-bold text-lucero-gold shrink-0">${evt.minute}分</span>
           <span class="px-1.5 py-0.5 rounded border font-bold shrink-0 ${meta.cls}">${meta.label}</span>
-          <span class="font-bold text-slate-300 shrink-0">[${teamLabel}]</span>
           <span class="font-bold text-white truncate">${evt.playerLabel}</span>
         `;
 
@@ -2421,6 +2448,7 @@
         rebuildFormationSelectOptions();
         syncFlowUi();
         updateClockDisplay();
+        recalculateScoresAndCheckDraw();
         renderAllMatchViews();
       }
     });
