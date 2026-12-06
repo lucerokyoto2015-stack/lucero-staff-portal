@@ -143,7 +143,7 @@
         </div>
       </div>
 
-      <!-- Googleライブスコア風 センタースコアカード（チーム名のみ） -->
+      <!-- Googleライブスコア風 センタースコアカード -->
       <div class="bg-gradient-to-b from-[#172244] to-lucero-dark border border-lucero-gold/50 rounded-2xl p-4 sm:p-6 shadow-inner space-y-4">
         <div class="flex items-center justify-center gap-2 text-xs font-extrabold tracking-wide text-lucero-gold">
           <span id="google-score-phase-label">PRE-MATCH</span>
@@ -340,7 +340,7 @@
       </div>
     </section>
 
-    <!-- 2. スマホフィット調整済みピッチ・サブウィンドウ・システム変更・ポジションチェンジ・交代 -->
+    <!-- 2. ピッチ・サブウィンドウ・システム変更・ポジションチェンジ・交代 -->
     <section class="bg-lucero-card p-3.5 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
       <div class="flex flex-wrap justify-between items-start gap-3 border-b border-lucero-gold/30 pb-3">
         <div class="min-w-0 space-y-1">
@@ -380,7 +380,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        <!-- スマホフィット設計ピッチ -->
+        <!-- ピッチ -->
         <div class="lg:col-span-2 bg-lucero-dark/40 p-2 sm:p-4 rounded-xl border border-lucero-gold/35 space-y-2.5 min-w-0">
           <div class="flex items-center justify-between gap-2 flex-wrap px-0.5">
             <h3 class="text-xs sm:text-sm font-extrabold text-lucero-gold">ピッチ上メンバー（タップ操作対応）</h3>
@@ -399,7 +399,7 @@
           </div>
         </div>
 
-        <!-- サブウィンドウ / 交代退場（再出場不可）枠 / メンバー外 -->
+        <!-- 右側サイド枠：サブ / 退場（該当者あり時のみ表示） / 交代退場（該当者あり時のみ表示） / メンバー外 -->
         <div class="space-y-3.5 min-w-0">
           <div class="bg-lucero-dark/60 border border-lucero-gold/45 rounded-xl p-3 space-y-2">
             <div class="flex justify-between items-center">
@@ -410,7 +410,18 @@
             <div id="sub-list-container" class="space-y-2 max-h-[210px] overflow-y-auto pr-0.5"></div>
           </div>
 
-          <div class="bg-rose-950/25 border border-rose-500/45 rounded-xl p-3 space-y-2">
+          <!-- ①② 退場枠：退場者が発生した時のみ表示 -->
+          <div id="expelled-panel" class="hidden bg-red-950/35 border-2 border-red-500/60 rounded-xl p-3 space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xs sm:text-sm font-extrabold text-red-300">🟥 退場</h3>
+              <span id="expelled-count" class="text-xs font-mono text-red-300">0名</span>
+            </div>
+            <p class="text-[11px] text-red-200/80">カード確定時刻を基準に退場扱い（出場時間計測終了）。</p>
+            <div id="expelled-container" class="space-y-2 max-h-[160px] overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <!-- ② 交代退場枠：交代退場者が発生した時のみ表示 -->
+          <div id="subbed-out-panel" class="hidden bg-rose-950/25 border border-rose-500/45 rounded-xl p-3 space-y-2">
             <div class="flex justify-between items-center">
               <h3 class="text-xs sm:text-sm font-extrabold text-rose-300">交代退場（再出場不可）</h3>
               <span id="subbed-out-count" class="text-xs font-mono text-rose-300">0名</span>
@@ -430,12 +441,12 @@
       </div>
     </section>
 
-    <!-- 3. 選手別 出場時間（リアルタイム算出・AT反映）＆スタッツ一覧 -->
+    <!-- 3. 選手別 出場時間（リアルタイム算出・AT＆退場時刻反映）＆スタッツ一覧 -->
     <section class="bg-lucero-card p-3.5 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2">
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-lucero-gold">3. 出場時間・スタッツ集計（リアルタイム算出）</h2>
-          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">リアルタイム計測および「設定時間 + AT」反映後の出場分数を表示します。</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">リアルタイム計測・「設定時間 + AT」反映・退場確定時刻までの出場分数を表示します。</p>
         </div>
       </div>
 
@@ -472,7 +483,7 @@
 
   </main>
 
-  <!-- ① 設定時間より短い場合の確認ポップアップ（終了 / キャンセル） -->
+  <!-- ① 設定時間より短い場合の確認ポップアップ -->
   <div id="short-time-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
     <div class="bg-lucero-card border-2 border-amber-400 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="border-b border-amber-400/30 pb-2.5">
@@ -507,7 +518,7 @@
     </div>
   </div>
 
-  <!-- ①② アディショナルタイム入力モーダル（設定時間 + AT で計算） -->
+  <!-- ①② アディショナルタイム入力モーダル -->
   <div id="added-time-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
     <div class="bg-lucero-card border-2 border-lucero-gold rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="border-b border-lucero-gold/30 pb-2.5">
@@ -676,7 +687,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-lucero-gold mb-1">記録時間（分）</label>
+          <label class="block text-xs font-bold text-lucero-gold mb-1">カード確定時間（分）</label>
           <input type="number" min="0" max="150" id="card-minute-input" value="0" class="w-full bg-lucero-dark border border-lucero-gold/40 rounded-xl px-3 py-2 font-mono font-bold text-lucero-gold" />
         </div>
       </div>
@@ -749,11 +760,77 @@
         ['LDM', 'RDM'],
         ['LCB', 'CB', 'RCB'],
         ['GK']
+      ],
+      /* 10人用フォーメーション */
+      '1-4-4-1': [
+        ['ST'],
+        ['LM', 'LCM', 'RCM', 'RM'],
+        ['LB', 'LCB', 'RCB', 'RB'],
+        ['GK']
+      ],
+      '1-4-3-2': [
+        ['LST', 'RST'],
+        ['LCM', 'CDM', 'RCM'],
+        ['LB', 'LCB', 'RCB', 'RB'],
+        ['GK']
+      ],
+      '1-3-4-2': [
+        ['LST', 'RST'],
+        ['LM', 'LCM', 'RCM', 'RM'],
+        ['LCB', 'CB', 'RCB'],
+        ['GK']
+      ],
+      '1-3-3-3': [
+        ['LW', 'ST', 'RW'],
+        ['LCM', 'CDM', 'RCM'],
+        ['LCB', 'CB', 'RCB'],
+        ['GK']
+      ],
+      /* 9人用フォーメーション */
+      '1-4-4': [
+        ['LM', 'LCM', 'RCM', 'RM'],
+        ['LB', 'LCB', 'RCB', 'RB'],
+        ['GK']
+      ],
+      '1-4-3-1': [
+        ['ST'],
+        ['LCM', 'CDM', 'RCM'],
+        ['LB', 'LCB', 'RCB', 'RB'],
+        ['GK']
+      ],
+      '1-3-4-1': [
+        ['ST'],
+        ['LM', 'LCM', 'RCM', 'RM'],
+        ['LCB', 'CB', 'RCB'],
+        ['GK']
+      ],
+      '1-3-3-2': [
+        ['LST', 'RST'],
+        ['LCM', 'CDM', 'RCM'],
+        ['LCB', 'CB', 'RCB'],
+        ['GK']
+      ],
+      /* 8人用フォーメーション */
+      '1-4-3': [
+        ['LCM', 'CDM', 'RCM'],
+        ['LB', 'LCB', 'RCB', 'RB'],
+        ['GK']
+      ],
+      '1-5-2': [
+        ['LST', 'RST'],
+        ['LWB', 'LM', 'CM', 'RM', 'RWB'],
+        ['GK']
       ]
     };
 
+    const FORMATIONS_BY_COUNT = {
+      10: ['1-4-4-1', '1-4-3-2', '1-3-4-2', '1-3-3-3'],
+      9: ['1-4-4', '1-4-3-1', '1-3-4-1', '1-3-3-2'],
+      8: ['1-4-3', '1-5-2']
+    };
+
     let flowStage = 'PRE';
-    let pendingEndTarget = null; // 'H1_END' | 'H2_END'
+    let pendingEndTarget = null;
     let pendingEndBaseTargetMinutes = 0;
     let addedTimeH1 = 0;
     let addedTimeH2 = 0;
@@ -817,7 +894,6 @@
         rawRole: user.rawRole || ''
       };
 
-      /* ログインした全員が当日記録を操作・保存できる仕様 */
       isAdminEditable = Boolean(currentSession);
 
       const nameEl = document.getElementById('session-user-label');
@@ -908,6 +984,7 @@
       matchPlayers.forEach((p) => {
         p.accumulatedMinutes = 0;
         p.enteredMinute = p.onPitch ? 0 : null;
+        p.expelledMinute = null;
       });
       document.getElementById('tiebreaker-choice-panel').classList.add('hidden');
       document.getElementById('extra-time-panel').classList.add('hidden');
@@ -940,7 +1017,6 @@
       btn.disabled = flowStage === 'TIE_DEC' || flowStage === 'PK' || flowStage === 'FT';
     }
 
-    /* 基準設定時間（前半: halfDuration、後半: halfDuration * 2）と現在経過時間を比較 */
     function handleHalfEndTap(target) {
       const halfMin = getHalfSettingMinutes();
       const targetMin = target === 'H1_END' ? halfMin : halfMin * 2;
@@ -969,7 +1045,6 @@
       const modal = document.getElementById('short-time-modal');
       modal.classList.remove('flex');
       modal.classList.add('hidden');
-      /* キャンセル時は時計を止めずに継続 */
       startClockTimer();
     }
 
@@ -1016,7 +1091,6 @@
       atModal.classList.add('hidden');
     }
 
-    /* 確定した「設定時間 + AT」を試合経過時間＆出場時間に反映 */
     function applyCalculatedMinutesToMatch(calculatedMinutes) {
       const prevMin = getCurrentElapsedMinutesFloat();
       const finalMin = Math.max(prevMin, Number(calculatedMinutes));
@@ -1388,7 +1462,7 @@
       document.getElementById('opp-team-label').textContent = found.opponent || 'OPPONENT';
 
       currentSystem = found.system || '4-3-3';
-      document.getElementById('formation-select').value = currentSystem;
+      rebuildFormationSelectOptions();
 
       const prepLink = `prep.html?prepId=${encodeURIComponent(found.prepId)}`;
       document.getElementById('link-to-prep').href = prepLink;
@@ -1409,6 +1483,7 @@
           onPitch: isStarter,
           enteredMinute: isStarter ? 0 : null,
           accumulatedMinutes: 0,
+          expelledMinute: null,
           goals: 0,
           assists: 0,
           yellowCards: 0,
@@ -1422,7 +1497,6 @@
           matchPlayers = existing.players;
         }
         currentSystem = existing.system || currentSystem;
-        document.getElementById('formation-select').value = currentSystem;
         substitutions = Array.isArray(existing.substitutions) ? existing.substitutions : [];
         matchEvents = Array.isArray(existing.events) ? existing.events : [];
         tiebreakerChoice = existing.tiebreakerChoice || '';
@@ -1466,17 +1540,61 @@
       renderAllMatchViews();
     }
 
-    /* ===== システム変更 ===== */
-    function onLiveFormationChange(newSystem) {
-      if (!isAdminEditable) return;
-      currentSystem = newSystem;
+    /* ===== ④ 人数別フォーメーション調整 ===== */
+    function adjustFormationForPitchCount() {
+      const pitchCount = matchPlayers.filter((p) => p.onPitch).length;
+      const candidates = FORMATIONS_BY_COUNT[pitchCount];
+      if (candidates && candidates.length > 0) {
+        if (!candidates.includes(currentSystem)) {
+          currentSystem = candidates[0];
+        }
+      } else if (!FORMATION_TEMPLATES[currentSystem]) {
+        currentSystem = '4-3-3';
+      }
+      rebuildFormationSelectOptions();
+      applyPositionsFromCurrentSystem();
+    }
+
+    function rebuildFormationSelectOptions() {
+      const select = document.getElementById('formation-select');
+      const pitchCount = matchPlayers.filter((p) => p.onPitch).length;
+      const countOptions = FORMATIONS_BY_COUNT[pitchCount];
+
+      const options = countOptions
+        ? countOptions.map((code) => ({ value: code, label: `${code} (${pitchCount}人制)` }))
+        : [
+            { value: '4-3-3', label: '4-3-3' },
+            { value: '4-2-3-1', label: '4-2-3-1' },
+            { value: '4-1-4-1', label: '4-1-4-1' },
+            { value: '4-4-2', label: '4-4-2 (Flat)' },
+            { value: '4-4-2-diamond', label: '4-4-2 (Diamond)' },
+            { value: '3-2-3-2', label: '3-2-3-2' },
+            { value: '3-2-4-1', label: '3-2-4-1' }
+          ];
+
+      if (!options.some((o) => o.value === currentSystem)) {
+        options.unshift({ value: currentSystem, label: currentSystem });
+      }
+
+      select.innerHTML = options
+        .map((o) => `<option value="${o.value}" ${o.value === currentSystem ? 'selected' : ''}>${o.label}</option>`)
+        .join('');
+    }
+
+    function applyPositionsFromCurrentSystem() {
       const onPitchPlayers = matchPlayers.filter((p) => p.onPitch);
-      const slotPosList = FORMATION_TEMPLATES[currentSystem].flat();
+      const slotPosList = (FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3']).flat();
       onPitchPlayers.forEach((p, idx) => {
         if (slotPosList[idx]) {
           p.pos = slotPosList[idx];
         }
       });
+    }
+
+    function onLiveFormationChange(newSystem) {
+      if (!isAdminEditable) return;
+      currentSystem = newSystem;
+      applyPositionsFromCurrentSystem();
       selectedPlayerIndex = null;
       renderAllMatchViews();
     }
@@ -1525,6 +1643,7 @@
         onPitch: pA.onPitch,
         enteredMinute: pA.enteredMinute,
         accumulatedMinutes: pA.accumulatedMinutes,
+        expelledMinute: pA.expelledMinute,
         goals: pA.goals,
         assists: pA.assists,
         yellowCards: pA.yellowCards,
@@ -1539,6 +1658,7 @@
         onPitch: pB.onPitch,
         enteredMinute: pB.enteredMinute,
         accumulatedMinutes: pB.accumulatedMinutes,
+        expelledMinute: pB.expelledMinute,
         goals: pB.goals,
         assists: pB.assists,
         yellowCards: pB.yellowCards,
@@ -1554,7 +1674,7 @@
       const p = matchPlayers[idx];
       if (!p) return;
 
-      if (p.group === 'subbed-out' || p.group === 'out-match') {
+      if (p.group === 'subbed-out' || p.group === 'expelled' || p.group === 'out-match') {
         return;
       }
 
@@ -1667,6 +1787,26 @@
 
       cancelSubModal();
       renderAllMatchViews();
+    }
+
+    /* ①③ カード確定時刻を基準とした退場処理＆出場時間計測終了 */
+    function expelPlayerAtMinute(player, expulsionMinute) {
+      const cutMin = Math.max(0, Number(expulsionMinute || 0));
+      if (player.onPitch && player.enteredMinute !== null && player.enteredMinute !== undefined) {
+        const startMin = Number(player.enteredMinute);
+        const span = Math.max(0, Number((cutMin - startMin).toFixed(1)));
+        player.accumulatedMinutes = Number(((player.accumulatedMinutes || 0) + span).toFixed(1));
+      }
+      player.onPitch = false;
+      player.enteredMinute = null;
+      player.group = 'expelled';
+      player.expelledMinute = cutMin;
+
+      if (selectedPlayerIndex !== null && matchPlayers[selectedPlayerIndex] === player) {
+        selectedPlayerIndex = null;
+      }
+
+      adjustFormationForPitchCount();
     }
 
     function computePlayerLiveMinutes(player) {
@@ -1845,16 +1985,17 @@
       renderAllMatchViews();
     }
 
-    /* ===== カードポップアップ ===== */
+    /* ===== カードポップアップ（イエロー2枚 or レッドで退場枠へ移動＆計測終了＆フォーメーション調整） ===== */
     function openCardModal() {
       if (!isAdminEditable) return;
       const sel = document.getElementById('card-player-select');
       sel.innerHTML = '';
 
       matchPlayers.forEach((p, idx) => {
+        if (p.group === 'expelled') return;
         const opt = document.createElement('option');
         opt.value = String(idx);
-        opt.textContent = `#${p.number} ${p.name}${p.onPitch ? ' [出場中]' : ''}`;
+        opt.textContent = `#${p.number} ${p.name}${p.onPitch ? ' [出場中]' : ''} (黄:${p.yellowCards || 0})`;
         sel.appendChild(opt);
       });
 
@@ -1898,14 +2039,21 @@
         return;
       }
 
+      const nowStamp = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      let triggeredExpulsion = false;
+
       if (color === 'RED') {
         p.redCards = Number(p.redCards || 0) + 1;
+        triggeredExpulsion = true;
       } else {
         p.yellowCards = Number(p.yellowCards || 0) + 1;
+        if (p.yellowCards >= 2) {
+          triggeredExpulsion = true;
+        }
       }
 
       matchEvents.unshift({
-        id: `EVT-C-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        id: `EVT-C-${nowStamp}`,
         type: color === 'RED' ? 'RED' : 'YELLOW',
         team: 'LUCERO',
         phase: flowStage,
@@ -1913,6 +2061,19 @@
         playerId: p.playerId,
         playerLabel: `#${p.number} ${p.name}`
       });
+
+      if (triggeredExpulsion) {
+        expelPlayerAtMinute(p, minute);
+        matchEvents.unshift({
+          id: `EVT-EXP-${nowStamp}`,
+          type: 'EXPELLED',
+          team: 'LUCERO',
+          phase: flowStage,
+          minute,
+          playerId: p.playerId,
+          playerLabel: `#${p.number} ${p.name}（退場・出場時間 ${p.accumulatedMinutes}分）`
+        });
+      }
 
       closeCardModal();
       renderAllMatchViews();
@@ -1977,7 +2138,7 @@
       renderAllMatchViews();
     }
 
-    /* ===== スマホフィット描画処理 ===== */
+    /* ===== ピッチ＆サイド枠描画（② 退場・交代退場は該当者あり時のみ表示） ===== */
     function formatSubLabel(p) {
       return [p.grade, p.defaultTeam].filter(Boolean).join('/');
     }
@@ -2043,21 +2204,66 @@
 
     function renderSideWindows() {
       const subContainer = document.getElementById('sub-list-container');
+      const expelledPanel = document.getElementById('expelled-panel');
+      const expelledContainer = document.getElementById('expelled-container');
+      const subbedOutPanel = document.getElementById('subbed-out-panel');
       const subbedOutContainer = document.getElementById('subbed-out-container');
       const outMatchContainer = document.getElementById('out-match-container');
 
       subContainer.innerHTML = '';
+      expelledContainer.innerHTML = '';
       subbedOutContainer.innerHTML = '';
       outMatchContainer.innerHTML = '';
 
       const subList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => !p.onPitch && p.group === 'bench');
+      const expelledList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => p.group === 'expelled');
       const subbedOutList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => p.group === 'subbed-out');
       const outMatchList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => p.group === 'out-match');
 
       document.getElementById('on-pitch-count').textContent = String(matchPlayers.filter((p) => p.onPitch).length);
       document.getElementById('sub-window-count').textContent = `${subList.length}名`;
+      document.getElementById('expelled-count').textContent = `${expelledList.length}名`;
       document.getElementById('subbed-out-count').textContent = `${subbedOutList.length}名`;
       document.getElementById('out-match-count').textContent = `${outMatchList.length}名`;
+
+      /* ② 退場枠は実際に人が飛ぶまで非表示 */
+      if (expelledList.length > 0) {
+        expelledPanel.classList.remove('hidden');
+        expelledList.forEach(({ p }) => {
+          const el = document.createElement('div');
+          el.className = 'bg-slate-950/85 p-2 rounded-lg border border-red-500/45 flex justify-between items-center gap-2';
+          const expMinText = p.expelledMinute !== null && p.expelledMinute !== undefined ? `${p.expelledMinute}分退場` : '退場';
+          el.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-mono font-bold text-red-400 shrink-0">#${p.number}</span>
+              <span class="text-xs sm:text-sm font-bold text-slate-200 truncate">${p.name}</span>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 shrink-0">${expMinText}</span>
+          `;
+          expelledContainer.appendChild(el);
+        });
+      } else {
+        expelledPanel.classList.add('hidden');
+      }
+
+      /* ② 交代退場枠は実際に人が飛ぶまで非表示 */
+      if (subbedOutList.length > 0) {
+        subbedOutPanel.classList.remove('hidden');
+        subbedOutList.forEach(({ p }) => {
+          const el = document.createElement('div');
+          el.className = 'bg-slate-900/80 p-2 rounded-lg border border-rose-500/30 flex justify-between items-center gap-2 opacity-75';
+          el.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-mono font-bold text-slate-400 shrink-0">#${p.number}</span>
+              <span class="text-xs sm:text-sm font-medium text-slate-300 truncate">${p.name}</span>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/35 shrink-0">再出場不可</span>
+          `;
+          subbedOutContainer.appendChild(el);
+        });
+      } else {
+        subbedOutPanel.classList.add('hidden');
+      }
 
       if (!subList.length) {
         subContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">サブメンバーなし</p>';
@@ -2077,23 +2283,6 @@
             <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-lucero-gold/20 text-lucero-gold shrink-0">交代可</span>
           `;
           subContainer.appendChild(el);
-        });
-      }
-
-      if (!subbedOutList.length) {
-        subbedOutContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">交代退場選手なし</p>';
-      } else {
-        subbedOutList.forEach(({ p }) => {
-          const el = document.createElement('div');
-          el.className = 'bg-slate-900/80 p-2 rounded-lg border border-rose-500/30 flex justify-between items-center gap-2 opacity-75';
-          el.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-mono font-bold text-slate-400 shrink-0">#${p.number}</span>
-              <span class="text-xs sm:text-sm font-medium text-slate-300 truncate">${p.name}</span>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/35 shrink-0">再出場不可</span>
-          `;
-          subbedOutContainer.appendChild(el);
         });
       }
 
@@ -2121,13 +2310,16 @@
 
       matchPlayers.forEach((p) => {
         const liveMin = computePlayerLiveMinutes(p);
-        const frameBadge = p.onPitch
-          ? '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">ピッチ中</span>'
-          : (p.group === 'subbed-out'
-            ? '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 whitespace-nowrap">交代退場</span>'
-            : (p.group === 'bench'
-              ? '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40 whitespace-nowrap">サブ</span>'
-              : '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-slate-700 text-slate-400 whitespace-nowrap">帯同</span>'));
+        let frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-slate-700 text-slate-400 whitespace-nowrap">帯同</span>';
+        if (p.onPitch) {
+          frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">ピッチ中</span>';
+        } else if (p.group === 'expelled') {
+          frameBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-red-500/20 text-red-300 border border-red-500/40 whitespace-nowrap">退場(${p.expelledMinute ?? '-'}分)</span>`;
+        } else if (p.group === 'subbed-out') {
+          frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 whitespace-nowrap">交代退場</span>';
+        } else if (p.group === 'bench') {
+          frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40 whitespace-nowrap">サブ</span>';
+        }
 
         const tr = document.createElement('tr');
         tr.className = p.onPitch ? 'bg-lucero-gold/10' : '';
@@ -2160,6 +2352,7 @@
         ASSIST: { label: '👟 アシスト', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/40' },
         YELLOW: { label: '🟨 イエロー', cls: 'bg-amber-400/20 text-amber-200 border-amber-400/50' },
         RED: { label: '🟥 レッド', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/50' },
+        EXPELLED: { label: '🟥 退場', cls: 'bg-red-600/25 text-red-200 border-red-500/60' },
         CONCEDED: { label: '🚨 失点', cls: 'bg-rose-900/40 text-rose-200 border-rose-500/50' }
       };
 
@@ -2205,6 +2398,7 @@
     }
 
     function renderAllMatchViews() {
+      rebuildFormationSelectOptions();
       updateSelectionHintLabel();
       renderPitchBoard();
       renderSideWindows();
@@ -2316,6 +2510,7 @@
       if (targetPrepId) {
         loadPrepIntoMatch(targetPrepId);
       } else {
+        rebuildFormationSelectOptions();
         syncFlowUi();
         updateClockDisplay();
         renderAllMatchViews();
