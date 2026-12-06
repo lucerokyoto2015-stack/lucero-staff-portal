@@ -1,1102 +1,1198 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lucero Match Manager</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        lucero: {
-                            dark: '#0b1329',
-                            card: '#131c38',
-                            cyan: '#00f2fe',
-                            gold: '#f6d365',
-                            accent: '#1e294b',
-                            border: '#334155'
-                        }
-                    }
-                }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUCERO MATCH MANAGER - 試合当日記録</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            lucero: {
+              dark: '#0b1329',
+              card: '#131c38',
+              cyan: '#00f2fe',
+              gold: '#f6d365',
+              goldBright: '#fde68a',
+              goldDim: '#b45309',
+              accent: '#1e294b',
+              border: '#475569',
+              goldBorder: 'rgba(246, 211, 101, 0.45)'
             }
+          }
         }
-    </script>
-    <style>
-        body {
-            background-color: #0b1329;
-            color: #f8fafc;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0b1329; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    </style>
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1329;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: clip;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1329; }
+    ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 3px; }
+    .readonly-locked input:not([type="hidden"]),
+    .readonly-locked select,
+    .readonly-locked textarea {
+      pointer-events: none;
+      opacity: 0.78;
+      background-color: #090f20 !important;
+    }
+    .readonly-locked .admin-only-btn {
+      display: none !important;
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#0b1329] text-slate-100">
 
-    <!-- ヘッダー -->
-    <header class="bg-lucero-card border-b border-lucero-border px-4 py-3 sticky top-0 z-50 flex flex-wrap justify-between items-center gap-2">
-        <div class="flex items-center space-x-3">
-            <div class="w-8 h-8 rounded bg-gradient-to-tr from-lucero-gold to-lucero-cyan flex items-center justify-center font-bold text-lucero-dark">L</div>
-            <h1 class="text-lg font-bold tracking-wider text-lucero-gold">LUCERO MATCH MANAGER</h1>
+  <!-- ヘッダー（ゴールドアクセント強化） -->
+  <header class="bg-lucero-card border-b-2 border-lucero-gold/50 px-4 py-3 sticky top-0 z-40 flex flex-wrap justify-between items-center gap-3 shadow-lg">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-600 via-lucero-gold to-yellow-200 flex items-center justify-center font-black text-lucero-dark shrink-0 shadow">L</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-wider text-lucero-gold leading-tight truncate">LUCERO MATCH MANAGER</h1>
+          <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/50">GOLD EDITION</span>
         </div>
-        <nav class="flex space-x-2">
-            <button onclick="switchTab('prep')" id="nav-prep" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-lucero-cyan text-lucero-dark transition shadow-md">前日準備</button>
-            <button onclick="switchTab('match')" id="nav-match" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-lucero-accent text-slate-300 hover:bg-slate-700 transition">試合当日記録</button>
-        </nav>
-    </header>
-
-    <!-- メインコンテンツ -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
-
-        <!-- ==================== ① 前日準備タブ (固定) ==================== -->
-        <section id="tab-prep" class="space-y-6">
-            <div class="bg-lucero-card p-4 rounded-xl border border-lucero-border flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center space-x-3">
-                    <span class="text-sm font-bold text-lucero-cyan">モード:</span>
-                    <select id="prep-mode" onchange="handlePrepModeChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-lucero-cyan font-bold text-lucero-gold">
-                        <option value="new">新規作成</option>
-                        <option value="edit">作成途中のデータ編集</option>
-                    </select>
-                </div>
-
-                <div id="new-sub-mode-container" class="flex flex-wrap items-center gap-3">
-                    <div class="flex items-center space-x-2">
-                        <span class="text-xs text-slate-400">作成方法:</span>
-                        <select id="new-type" onchange="handleNewTypeChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs text-slate-200">
-                            <option value="blank">空白ページから作成</option>
-                            <option value="copy">過去のデータをコピーして編集</option>
-                        </select>
-                    </div>
-                    <div id="copy-target-container" class="hidden items-center space-x-2">
-                        <span class="text-xs text-slate-400">コピー元:</span>
-                        <select class="bg-lucero-dark border border-lucero-border rounded-lg px-2 py-1 text-xs text-slate-200">
-                            <option>2026/06/05 vs 宇治FC</option>
-                            <option>2026/05/29 vs 京都紫光</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="edit-select-container" class="hidden items-center space-x-3">
-                    <span class="text-xs text-slate-400">編集データ選択:</span>
-                    <select class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-xs text-lucero-gold font-bold">
-                        <option>2026/06/12 vs FCルミナス (作成途中)</option>
-                        <option>2026/06/19 vs アトレチコ北区 (作成途中)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- 試合基本設定 -->
-            <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">1. 試合基本設定</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">大会名</label>
-                        <select class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                            <option>都道府県リーグ 1部</option>
-                            <option>全国社会人サッカー選手権</option>
-                            <option>地域カップ戦</option>
-                            <option>トレーニングマッチ</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">試合時間 (ハーフ)</label>
-                        <select id="match-duration-select" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                            <option value="45">45分ハーフ (45-15-45)</option>
-                            <option value="40">40分ハーフ (40-10-40)</option>
-                            <option value="30">30分ハーフ (30-10-30)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">日付</label>
-                        <input type="date" value="2026-06-12" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">対戦相手</label>
-                        <input type="text" value="FCルミナス" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">会場</label>
-                        <input type="text" id="prep-venue-input" value="宝ヶ池球技場" oninput="syncVenue(this.value)" placeholder="会場名を入力" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                    </div>
-                    <div class="sm:col-span-2 lg:col-span-1">
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">チーム</label>
-                        <select class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-lucero-cyan font-bold">
-                            <option value="U-15">U-15</option>
-                            <option value="U-14">U-14</option>
-                            <option value="U-13">U-13</option>
-                            <option value="1ST">1ST</option>
-                            <option value="2ND">2ND</option>
-                            <option value="3RD">3RD</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <!-- フォーメーション配置 -->
-            <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                <div class="flex flex-wrap justify-between items-center gap-2 border-b border-lucero-border pb-2">
-                    <div>
-                        <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
-                        <p class="text-xs text-slate-400 mt-0.5">※選手をタップして選択後、別の選手をタップすると位置を入れ替えられます</p>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <span class="text-xs text-slate-400">システム選択:</span>
-                        <select id="formation-select" onchange="onPrepFormationChange()" class="bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1 text-sm text-lucero-cyan font-bold">
-                            <option value="4-3-3">4-3-3</option>
-                            <option value="4-2-3-1">4-2-3-1</option>
-                            <option value="4-1-4-1">4-1-4-1</option>
-                            <option value="4-4-2">4-4-2 (Flat)</option>
-                            <option value="4-4-2-diamond">4-4-2 (Diamond)</option>
-                            <option value="3-2-3-2">3-2-3-2</option>
-                            <option value="3-2-4-1">3-2-4-1</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 bg-lucero-card p-4 rounded-xl border border-lucero-border space-y-3">
-                        <h3 class="text-sm font-bold text-lucero-cyan">スタメン配置 (ピッチプレビュー)</h3>
-                        <div class="relative w-full aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-[#0e3b23] via-[#114b2c] to-[#0e3b23] rounded-2xl border-2 border-emerald-400/40 p-4 shadow-inner overflow-hidden flex flex-col justify-between select-none">
-                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                                <div class="w-full h-px bg-white/20 absolute"></div>
-                                <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-full border border-white/20 absolute"></div>
-                                <div class="w-2 h-2 rounded-full bg-white/30 absolute"></div>
-                                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/5 h-1/5 border-b border-x border-white/20 rounded-b-xl"></div>
-                                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/5 h-1/5 border-t border-x border-white/20 rounded-t-xl"></div>
-                            </div>
-                            <div id="formation-slots-container" class="relative z-10 w-full h-full flex flex-col justify-between py-2"></div>
-                        </div>
-                    </div>
-
-                    <div class="space-y-4">
-                        <div>
-                            <h3 class="text-sm font-bold text-lucero-cyan mb-2">ベンチメンバー (最大9名)</h3>
-                            <div id="bench-list-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[100px] max-h-[220px] overflow-y-auto"></div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between items-center mb-2">
-                                <h3 class="text-sm font-bold text-amber-400">メンバー外（帯同）</h3>
-                                <button onclick="addNewPlayer('out-match')" class="bg-amber-400/20 text-amber-400 border px-2 py-0.5 rounded text-xs font-bold">+ 追加</button>
-                            </div>
-                            <div id="out-match-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[50px]"></div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between items-center mb-2">
-                                <h3 class="text-sm font-bold text-rose-400">リスト外（不帯同）</h3>
-                                <button onclick="addNewPlayer('out-list')" class="bg-rose-400/20 text-rose-400 border px-2 py-0.5 rounded text-xs font-bold">+ 追加</button>
-                            </div>
-                            <div id="out-list-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[50px]"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. 攻守の戦い方 -->
-            <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">3. 攻守の戦い方</h2>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">攻撃の戦い方</label>
-                        <textarea rows="5" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="ビルドアップの狙い、サイドからの崩しなど..."></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">守備の戦い方</label>
-                        <textarea rows="5" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="守備ブロックの構築、ハイプレスのタイミングなど..."></textarea>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. 相手の分析 -->
-            <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-5">
-                <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">4. 相手の分析</h2>
-                
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">攻撃の特徴</label>
-                        <textarea rows="4" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="相手の攻撃の狙い、ビルドアップの特徴など..."></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">守備の特徴</label>
-                        <textarea rows="4" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="相手の守備ブロック、プレスのかけ方など..."></textarea>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-                    <div class="space-y-3 bg-lucero-dark/40 p-4 rounded-xl border border-lucero-border">
-                        <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-amber-400">要注意選手</label>
-                            <button onclick="addAnalysisRow('key-player-rows', '要注意選手名・特徴など...')" class="bg-amber-400/20 text-amber-400 border border-amber-500/40 px-2.5 py-1 rounded text-xs font-bold">+ 選手追加</button>
-                        </div>
-                        <div id="key-player-rows" class="space-y-2"></div>
-                    </div>
-
-                    <div class="space-y-3 bg-lucero-dark/40 p-4 rounded-xl border border-lucero-border">
-                        <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-lucero-cyan">ウィークポイント</label>
-                            <button onclick="addAnalysisRow('weak-point-rows', '相手の弱点・突くべきスペースなど...')" class="bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-2.5 py-1 rounded text-xs font-bold">+ 項目追加</button>
-                        </div>
-                        <div id="weak-point-rows" class="space-y-2"></div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">セットプレー (攻撃)</label>
-                        <textarea rows="3" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" placeholder="相手のFK/CKのサインや特徴..."></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">セットプレー (守備)</label>
-                        <textarea rows="3" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" placeholder="相手のセットプレーに対する注意点..."></textarea>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 5. MTGの流れ -->
-            <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                <h2 class="text-base font-bold text-lucero-gold border-b border-lucero-border pb-2">5. MTGの流れ</h2>
-                <div class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">導入 (5行)</label>
-                        <textarea rows="5" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="本日のメンタリティ、共通意識の確認..."></textarea>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">攻撃 (話す順番)</label>
-                            <select class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                                <option>1番目</option><option>2番目</option><option>3番目</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">守備 (話す順番)</label>
-                            <select class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                                <option>2番目</option><option>1番目</option><option>3番目</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">メンタル (話す順番)</label>
-                            <select class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                                <option>3番目</option><option>1番目</option><option>2番目</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">詳細ポイント・全体指示</label>
-                        <textarea rows="2" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200" placeholder="セットプレーの確認など..."></textarea>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 6. 当日タイムスケジュール & 7. スタッフの役割 -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                    <div class="flex justify-between items-center border-b border-lucero-border pb-2">
-                        <h2 class="text-base font-bold text-lucero-gold">6. 当日タイムスケジュール</h2>
-                        <button onclick="addScheduleRow()" class="bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-3 py-1 rounded text-xs font-bold">+ 行追加</button>
-                    </div>
-                    <div id="schedule-rows" class="space-y-3"></div>
-                </div>
-
-                <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                    <div class="flex justify-between items-center border-b border-lucero-border pb-2">
-                        <h2 class="text-base font-bold text-lucero-gold">7. スタッフの役割</h2>
-                        <button onclick="addStaffRow()" class="bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 px-3 py-1 rounded text-xs font-bold">+ 行追加</button>
-                    </div>
-                    <div id="staff-rows" class="space-y-3"></div>
-                </div>
-            </div>
-
-            <div class="flex justify-end pt-4">
-                <button onclick="alert('前日準備データを保存しました！')" class="bg-gradient-to-r from-lucero-gold to-amber-500 text-lucero-dark font-bold px-8 py-3 rounded-xl shadow-lg">保存する</button>
-            </div>
-        </section>
-
-
-        <!-- ==================== ② 試合当日タブ ==================== -->
-        <section id="tab-match" class="hidden space-y-6">
-            <!-- ① 計測する試合の選択 & ステータスバー（会場・天候欄追加対応） -->
-            <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-4">
-                    <div class="flex-1 min-w-[260px]">
-                        <span class="text-xs text-slate-400 block mb-1">計測する試合を選択</span>
-                        <select class="w-full bg-lucero-dark border border-lucero-border rounded-lg px-3 py-1.5 text-sm text-lucero-gold font-bold truncate">
-                            <option>2026/06/12 vs FCルミナス (都道府県リーグ)</option>
-                            <option>2026/06/19 vs アトレチコ北区 (トレーニングマッチ)</option>
-                        </select>
-                    </div>
-
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <div>
-                            <span class="text-xs text-slate-400 block mb-1">試合ステータス</span>
-                            <span id="match-status-badge" class="px-2.5 py-1 rounded text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40 inline-block">未開始</span>
-                        </div>
-                        <div>
-                            <span class="text-xs text-slate-400 block mb-1">会場</span>
-                            <span id="display-venue-badge" class="px-2.5 py-1 rounded text-xs font-bold bg-lucero-dark text-slate-200 border border-lucero-border inline-block min-w-[80px]">宝ヶ池球技場</span>
-                        </div>
-                        <div>
-                            <span class="text-xs text-slate-400 block mb-1">天候</span>
-                            <select id="match-weather-select" class="bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1 text-xs text-lucero-gold font-bold">
-                                <option value="晴">☀️ 晴</option>
-                                <option value="小雨">🌧️ 小雨</option>
-                                <option value="大雨">⛈️ 大雨</option>
-                                <option value="雪">❄️ 雪</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-lucero-border">
-                    <div class="flex items-center space-x-2 bg-lucero-dark px-3 py-1.5 rounded-xl border border-lucero-border">
-                        <span class="text-xs text-slate-400">スコア:</span>
-                        <span id="display-score" class="text-xl font-black text-lucero-gold">0 - 0</span>
-                        <button onclick="openGoalModal('goal')" class="ml-2 bg-lucero-cyan hover:opacity-90 text-lucero-dark font-bold px-2.5 py-1 rounded text-xs transition">⚽ 得点</button>
-                        <button onclick="openGoalModal('concede')" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-2.5 py-1 rounded text-xs transition">⚠️ 失点</button>
-                    </div>
-
-                    <div class="flex items-center gap-3">
-                        <div class="text-3xl font-black font-mono tracking-wider text-lucero-cyan bg-lucero-dark px-4 py-1.5 rounded-xl border border-lucero-border" id="match-timer">00:00</div>
-                        <button onclick="handleMainAction()" id="btn-main-action" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-5 py-2.5 rounded-lg text-sm transition shadow-md">前半開始</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="text-sm sm:text-base font-bold text-lucero-cyan">出場中の選手</h2>
-                        <div class="flex items-center space-x-2">
-                            <span class="text-xs text-slate-400">システム変更:</span>
-                            <select id="live-formation-select" onchange="onLiveFormationChange(this.value)" class="bg-lucero-dark border border-lucero-border rounded-lg px-2.5 py-1 text-xs text-lucero-cyan font-bold">
-                                <option value="4-3-3">4-3-3</option>
-                                <option value="4-2-3-1">4-2-3-1</option>
-                                <option value="4-1-4-1">4-1-4-1</option>
-                                <option value="4-4-2">4-4-2 (Flat)</option>
-                                <option value="4-4-2-diamond">4-4-2 (Diamond)</option>
-                                <option value="3-2-3-2">3-2-3-2</option>
-                                <option value="3-2-4-1">3-2-4-1</option>
-                            </select>
-                        </div>
-                    </div>
-                    <p class="text-[11px] sm:text-xs text-slate-400">※試合中いつでもポジション入替・交代が可能</p>
-
-                    <div class="relative w-full aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-[#0e3b23] via-[#114b2c] to-[#0e3b23] rounded-2xl border-2 border-emerald-400/40 p-4 shadow-inner overflow-hidden flex flex-col justify-between select-none">
-                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                            <div class="w-full h-px bg-white/20 absolute"></div>
-                            <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-full border border-white/20 absolute"></div>
-                            <div class="w-2 h-2 rounded-full bg-white/30 absolute"></div>
-                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/5 h-1/5 border-b border-x border-white/20 rounded-b-xl"></div>
-                            <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/5 h-1/5 border-t border-x border-white/20 rounded-t-xl"></div>
-                        </div>
-                        <div id="pitch-slots-wrapper" class="relative z-10 w-full h-full flex flex-col justify-between py-2"></div>
-                    </div>
-                </div>
-
-                <div class="space-y-6">
-                    <div class="bg-lucero-card p-5 rounded-xl border border-lucero-border space-y-3">
-                        <div class="flex justify-between items-center">
-                            <h2 class="text-base font-bold text-lucero-gold">ベンチメンバー (最大9名)</h2>
-                            <button onclick="addNewPlayer('bench')" class="bg-lucero-cyan/20 text-lucero-cyan border px-2 py-0.5 rounded text-xs font-bold">+ 追加</button>
-                        </div>
-                        <div id="live-bench-container" class="space-y-2 min-h-[120px] max-h-[220px] overflow-y-auto pr-1"></div>
-                    </div>
-
-                    <div class="bg-lucero-card p-5 rounded-xl border border-rose-500/40 space-y-3">
-                        <h2 class="text-base font-bold text-rose-400">交代済み選手</h2>
-                        <div id="subbed-out-container" class="space-y-2 min-h-[80px] max-h-[150px] overflow-y-auto bg-lucero-dark/40 p-3 rounded-lg border">
-                            <p class="text-xs text-slate-500 text-center py-2">交代した選手はここに表示されます</p>
-                        </div>
-                    </div>
-
-                    <div class="bg-lucero-card p-4 rounded-xl border border-lucero-border space-y-2">
-                        <h3 class="text-xs font-bold text-lucero-cyan">試合イベントログ</h3>
-                        <div id="match-events-log" class="space-y-1 max-h-[100px] overflow-y-auto text-xs text-slate-300">
-                            <p class="text-slate-500">まだイベントはありません</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- AT入力モーダル -->
-    <div id="at-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
-        <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4">
-            <h3 id="at-modal-title" class="text-lg font-bold text-lucero-gold">アディショナルタイム（AT）の入力</h3>
-            <p class="text-xs text-slate-300">このハーフのAT（分）を入力してください。選手の出場時間に自動加算されます。</p>
-            <input type="number" id="at-input-minutes" value="2" min="0" max="15" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200 font-mono">
-            <div class="flex justify-end space-x-3 pt-2">
-                <button onclick="submitAT()" class="px-5 py-2 rounded-lg bg-lucero-cyan text-lucero-dark text-sm font-bold hover:opacity-90">確定して次へ進む</button>
-            </div>
-        </div>
+        <p class="text-[11px] text-amber-200/80">試合当日記録（MATCH LIVE & STATS）</p>
+      </div>
     </div>
 
-    <!-- 試合終了後分岐モーダル -->
-    <div id="endgame-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
-        <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4 text-center">
-            <h3 class="text-lg font-bold text-lucero-gold">試合終了（同点）</h3>
-            <p class="text-xs text-slate-300">試合が同点で終了しました。次の処理を選択してください。</p>
-            
-            <div class="bg-lucero-dark p-3 rounded-lg border border-lucero-border flex items-center justify-between">
-                <span class="text-xs text-slate-300 font-bold">延長戦ハーフ時間:</span>
-                <select id="extra-duration-select" class="bg-lucero-card border border-lucero-border rounded px-3 py-1.5 text-sm text-lucero-cyan font-bold">
-                    <option value="5">5分ハーフ</option>
-                    <option value="10" selected>10分ハーフ</option>
-                    <option value="15">15分ハーフ</option>
-                    <option value="6">6分ハーフ</option>
-                    <option value="7">7分ハーフ</option>
-                    <option value="8">8分ハーフ</option>
-                    <option value="9">9分ハーフ</option>
-                    <option value="11">11分ハーフ</option>
-                    <option value="12">12分ハーフ</option>
-                    <option value="13">13分ハーフ</option>
-                    <option value="14">14分ハーフ</option>
-                </select>
-            </div>
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div id="session-badge" class="bg-lucero-dark border border-lucero-gold/40 rounded-lg px-3 py-1.5 text-xs flex items-center gap-2">
+        <span id="session-user-label" class="font-bold text-lucero-goldBright">未ログイン</span>
+        <span id="session-role-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-700 text-slate-300">-</span>
+      </div>
 
-            <div class="flex flex-col gap-3 pt-2">
-                <button onclick="selectEndGameOption('draw')" class="w-full py-3 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm text-slate-100">終了（引き分け）</button>
-                <button onclick="selectEndGameOption('extra')" class="w-full py-3 rounded-lg bg-amber-500 hover:bg-amber-600 font-bold text-sm text-slate-950">延長戦を行う</button>
-                <button onclick="selectEndGameOption('pk')" class="w-full py-3 rounded-lg bg-lucero-cyan hover:opacity-90 font-bold text-sm text-lucero-dark">PK戦を行う</button>
-            </div>
+      <button type="button" onclick="logoutPortal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-lucero-accent border border-lucero-border text-slate-200 hover:border-lucero-gold transition">
+        ログアウト
+      </button>
+
+      <a id="link-to-prep" href="prep.html" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark hover:opacity-95 transition shadow">
+        ← 前日準備へ
+      </a>
+    </div>
+  </header>
+
+  <!-- ステータス＆権限バナー -->
+  <div id="permission-banner" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4">
+    <div id="permission-banner-inner" class="rounded-xl border px-3.5 sm:px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/40 text-amber-300">
+      <span id="permission-banner-text" class="min-w-0">ログイン状態を確認しています...</span>
+      <span id="save-status-text" class="text-xs font-mono text-lucero-gold shrink-0">未保存</span>
+    </div>
+  </div>
+
+  <main id="match-root" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-6">
+
+    <!-- 前日準備データの読み込み＆試合概要バー -->
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-lucero-gold/30 pb-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-wrap min-w-0">
+          <span class="text-xs sm:text-sm font-bold text-lucero-gold shrink-0">前日準備データ読込:</span>
+          <select id="prep-source-select" onchange="loadPrepIntoMatch(this.value)" class="w-full sm:w-auto min-w-[240px] bg-lucero-dark border border-lucero-gold/50 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-lucero-goldBright focus:outline-none">
+            <option value="">前日準備データを選択</option>
+          </select>
+          <button type="button" onclick="syncPrepsFromGas(true)" class="px-3 py-2 rounded-lg bg-lucero-accent border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15 transition shrink-0">
+            ↻ GASから前日準備取得
+          </button>
         </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs text-amber-200/80 shrink-0">
+          <span>prepId:</span>
+          <span id="active-prep-id" class="font-mono text-lucero-gold font-bold">-</span>
+          <span class="mx-1">|</span>
+          <span>prep状態:</span>
+          <span id="active-prep-status" class="px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40">-</span>
+        </div>
+      </div>
+
+      <div id="match-summary-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+        <div class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg p-2.5">
+          <div class="text-[10px] text-amber-200/70">年度 / 区分</div>
+          <div id="summary-year-cat" class="font-bold text-lucero-gold mt-0.5 truncate">-</div>
+        </div>
+        <div class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg p-2.5 col-span-2 sm:col-span-1">
+          <div class="text-[10px] text-amber-200/70">日付 / 会場</div>
+          <div id="summary-date-venue" class="font-bold text-slate-100 mt-0.5 truncate">-</div>
+        </div>
+        <div class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg p-2.5 col-span-2">
+          <div class="text-[10px] text-amber-200/70">大会名</div>
+          <div id="summary-tournament" class="font-bold text-slate-100 mt-0.5 truncate">-</div>
+        </div>
+        <div class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg p-2.5 col-span-2 sm:col-span-1">
+          <div class="text-[10px] text-amber-200/70">ハーフ時間 / システム</div>
+          <div id="summary-half-sys" class="font-bold text-lucero-gold mt-0.5 truncate">-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. スコアボード・ハーフ進行・同点時（延長 / PK）選択 -->
+    <section class="bg-lucero-card p-4 sm:p-6 rounded-xl border-2 border-lucero-gold/60 space-y-5 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2.5">
+        <h2 class="text-base font-extrabold text-lucero-gold">1. スコア管理・試合フェーズ（延長 / PK 選択）</h2>
+        <span id="match-phase-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/50">
+          前半 (1ST HALF)
+        </span>
+      </div>
+
+      <!-- スコア表示＆各ピリオド入力 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- ルセーロ京都 -->
+        <div class="lg:col-span-4 bg-gradient-to-br from-lucero-dark to-[#1b2444] border border-lucero-gold/50 rounded-xl p-4 text-center space-y-1">
+          <div class="text-[11px] font-bold tracking-wider text-lucero-gold">LUCERO KYOTO</div>
+          <div id="score-lucero-total" class="text-4xl sm:text-5xl font-black text-lucero-goldBright font-mono">0</div>
+          <div class="text-[11px] text-amber-200/75">合計得点（PK除く）</div>
+        </div>
+
+        <!-- ピリオド別スコア入力 -->
+        <div class="lg:col-span-4 bg-lucero-dark/70 border border-lucero-gold/35 rounded-xl p-3.5 space-y-2.5">
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold text-lucero-gold">
+            <div>ピリオド</div>
+            <div>LUCERO</div>
+            <div>相手</div>
+          </div>
+
+          <!-- 前半 -->
+          <div class="grid grid-cols-3 gap-2 items-center text-xs">
+            <span class="font-semibold text-slate-300">前半</span>
+            <input type="number" min="0" id="score-h1-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-gold/40 rounded px-2 py-1 text-center font-mono font-bold text-lucero-goldBright" />
+            <input type="number" min="0" id="score-h1-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-border rounded px-2 py-1 text-center font-mono font-bold text-slate-200" />
+          </div>
+
+          <!-- 後半 -->
+          <div class="grid grid-cols-3 gap-2 items-center text-xs">
+            <span class="font-semibold text-slate-300">後半</span>
+            <input type="number" min="0" id="score-h2-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-gold/40 rounded px-2 py-1 text-center font-mono font-bold text-lucero-goldBright" />
+            <input type="number" min="0" id="score-h2-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-border rounded px-2 py-1 text-center font-mono font-bold text-slate-200" />
+          </div>
+
+          <!-- 延長戦（選択時または入力がある場合表示） -->
+          <div id="row-score-et" class="hidden grid-cols-3 gap-2 items-center text-xs pt-1 border-t border-lucero-gold/25">
+            <span class="font-bold text-lucero-gold">延長</span>
+            <input type="number" min="0" id="score-et-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-gold/50 rounded px-2 py-1 text-center font-mono font-bold text-lucero-gold" />
+            <input type="number" min="0" id="score-et-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-border rounded px-2 py-1 text-center font-mono font-bold text-slate-200" />
+          </div>
+
+          <!-- PK戦（選択時または入力がある場合表示） -->
+          <div id="row-score-pk" class="hidden grid-cols-3 gap-2 items-center text-xs pt-1 border-t border-amber-500/35">
+            <span class="font-bold text-amber-300">PK戦</span>
+            <input type="number" min="0" id="score-pk-lucero" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-amber-400/50 rounded px-2 py-1 text-center font-mono font-bold text-amber-300" />
+            <input type="number" min="0" id="score-pk-opp" value="0" onchange="recalculateScoresAndCheckDraw()" class="bg-lucero-card border border-lucero-border rounded px-2 py-1 text-center font-mono font-bold text-slate-200" />
+          </div>
+        </div>
+
+        <!-- 対戦相手 -->
+        <div class="lg:col-span-4 bg-lucero-dark/80 border border-lucero-border rounded-xl p-4 text-center space-y-1">
+          <div id="opp-team-label" class="text-[11px] font-bold tracking-wider text-slate-400 truncate">OPPONENT</div>
+          <div id="score-opp-total" class="text-4xl sm:text-5xl font-black text-slate-100 font-mono">0</div>
+          <div class="text-[11px] text-slate-400">合計得点（PK除く）</div>
+        </div>
+      </div>
+
+      <!-- ハーフ進行・経過分コントロール -->
+      <div class="bg-lucero-dark/60 border border-lucero-gold/30 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-lucero-gold">進行フェーズ:</span>
+          <select id="match-phase-select" onchange="onMatchPhaseChange(this.value)" class="bg-lucero-card border border-lucero-gold/50 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold text-lucero-goldBright">
+            <option value="1ST">前半 (1ST HALF)</option>
+            <option value="2ND">後半 (2ND HALF)</option>
+            <option value="ET">延長戦 (EXTRA TIME)</option>
+            <option value="PK">PK戦 (PENALTY SHOOTOUT)</option>
+            <option value="FT">試合終了 (FULL TIME)</option>
+          </select>
+
+          <span class="text-xs font-bold text-lucero-gold ml-1">現在経過分:</span>
+          <input type="number" min="0" max="150" id="current-minute-input" value="0" onchange="syncActivePlayersMinutes()" class="w-20 bg-lucero-card border border-lucero-gold/50 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono font-bold text-lucero-gold text-right" />
+          <span class="text-xs text-slate-300">分</span>
+        </div>
+
+        <button type="button" onclick="evaluateRegularTimeDraw()" class="admin-only-btn px-3.5 py-1.5 rounded-lg bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/60 text-xs font-bold hover:bg-lucero-gold/30 transition">
+          同点判定（延長 / PK 選択）
+        </button>
+      </div>
+
+      <!-- 同点時の「延長戦」または「PK戦」選択パネル -->
+      <div id="tiebreaker-choice-panel" class="hidden rounded-xl border-2 border-lucero-gold bg-gradient-to-r from-amber-950/70 via-[#231d12] to-amber-950/70 p-4 space-y-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold text-lucero-gold tracking-wider">DRAW DETECTED / 同点終了時選択</div>
+            <p id="tiebreaker-message" class="text-xs sm:text-sm text-amber-100 mt-0.5">
+              スコアが同点です。次の進行方法を選択してください。
+            </p>
+          </div>
+          <span id="tiebreaker-selected-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-lucero-gold text-lucero-dark">
+            未選択
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" id="btn-choose-et" onclick="selectTiebreakerMode('ET')" class="admin-only-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+            ⏱ 延長戦へ進む
+          </button>
+          <button type="button" id="btn-choose-pk" onclick="selectTiebreakerMode('PK')" class="admin-only-btn px-4 py-2.5 rounded-xl bg-lucero-dark border-2 border-lucero-gold text-lucero-gold text-xs sm:text-sm font-extrabold hover:bg-lucero-gold/15 transition">
+            🥅 PK戦へ進む
+          </button>
+          <button type="button" id="btn-choose-draw-end" onclick="selectTiebreakerMode('DRAW_END')" class="admin-only-btn px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-500 text-slate-200 text-xs font-bold hover:border-lucero-gold transition">
+            引き分けで終了
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 選手交代 & 出場時間（分）管理 -->
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2">
+        <div>
+          <h2 class="text-base font-extrabold text-lucero-gold">2. 選手交代・出場時間（分）管理</h2>
+          <p class="text-xs text-slate-400 mt-0.5">交代登録を行うとピッチ上の選手・ベンチが入れ替わり、交代履歴と出場時間が更新されます。</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded bg-lucero-dark border border-lucero-gold/40 text-lucero-gold font-mono">
+            ピッチ出場中: <strong id="on-pitch-count">0</strong>名
+          </span>
+          <span class="px-2.5 py-1 rounded bg-lucero-dark border border-lucero-border text-slate-300 font-mono">
+            ベンチ待機: <strong id="on-bench-count">0</strong>名
+          </span>
+        </div>
+      </div>
+
+      <!-- 交代入力フォーム -->
+      <div class="bg-lucero-dark/70 border border-lucero-gold/35 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">OUT（交代で下がる選手）</label>
+          <select id="sub-out-select" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-100"></select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">IN（交代で入る選手）</label>
+          <select id="sub-in-select" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-100"></select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">交代時間（分）</label>
+          <input type="number" min="0" max="150" id="sub-minute-input" value="30" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm font-mono font-bold text-lucero-gold" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">ハーフ / フェーズ</label>
+          <select id="sub-half-select" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-100">
+            <option value="1ST">前半</option>
+            <option value="2ND" selected>後半</option>
+            <option value="ET">延長</option>
+          </select>
+        </div>
+
+        <div>
+          <button type="button" onclick="executeSubstitution()" class="admin-only-btn w-full px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+            🔄 交代を実行
+          </button>
+        </div>
+      </div>
+
+      <!-- 交代履歴 -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-lucero-gold">交代履歴</div>
+        <div id="substitution-log-list" class="space-y-1.5 bg-lucero-dark/40 border border-lucero-border/70 rounded-xl p-3 min-h-[56px] text-xs">
+          <p class="text-slate-500 text-center py-1">交代履歴はまだありません。</p>
+        </div>
+      </div>
+
+      <!-- 選手別 出場時間（分）＆スタッツ一覧テーブル -->
+      <div class="overflow-x-auto border border-lucero-gold/30 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-lucero-dark border-b border-lucero-gold/40 text-lucero-gold font-bold">
+              <th class="py-2.5 px-3">番号</th>
+              <th class="py-2.5 px-3">選手名</th>
+              <th class="py-2.5 px-3">区分</th>
+              <th class="py-2.5 px-3">状態</th>
+              <th class="py-2.5 px-3 text-right">出場時間（分）</th>
+              <th class="py-2.5 px-3 text-center">G</th>
+              <th class="py-2.5 px-3 text-center">A</th>
+              <th class="py-2.5 px-3 text-center">🟨</th>
+              <th class="py-2.5 px-3 text-center">🟥</th>
+            </tr>
+          </thead>
+          <tbody id="player-minutes-tbody" class="divide-y divide-lucero-border/50 bg-lucero-dark/40"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. 得点・アシスト・イエロー/レッドカード登録 -->
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2">
+        <div>
+          <h2 class="text-base font-extrabold text-lucero-gold">3. 得点・アシスト・カード（🟨 / 🟥）登録</h2>
+          <p class="text-xs text-slate-400 mt-0.5">得点登録時は自動でスコアも加算されます。イエロー・レッドカードも選手ごとに記録できます。</p>
+        </div>
+      </div>
+
+      <div class="bg-lucero-dark/70 border border-lucero-gold/35 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">種別</label>
+          <select id="event-type-select" onchange="onEventTypeChange()" class="w-full bg-lucero-card border border-lucero-gold/50 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-bold text-lucero-goldBright">
+            <option value="GOAL">⚽ 得点 (GOAL)</option>
+            <option value="ASSIST">👟 アシスト (ASSIST)</option>
+            <option value="YELLOW">🟨 イエローカード</option>
+            <option value="RED">🟥 レッドカード</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">対象チーム</label>
+          <select id="event-team-select" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-100">
+            <option value="LUCERO" selected>LUCERO KYOTO</option>
+            <option value="OPPONENT">相手チーム</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">対象選手</label>
+          <select id="event-player-select" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-100"></select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">時間（分）</label>
+          <input type="number" min="0" max="150" id="event-minute-input" value="15" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm font-mono font-bold text-lucero-gold" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-lucero-gold mb-1">メモ（任意）</label>
+          <input type="text" id="event-memo-input" placeholder="例: CKから / 異議" class="w-full bg-lucero-card border border-lucero-border rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-100" />
+        </div>
+
+        <div>
+          <button type="button" onclick="addMatchEvent()" class="admin-only-btn w-full px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+            + 記録を追加
+          </button>
+        </div>
+      </div>
+
+      <!-- イベントログ一覧 -->
+      <div id="match-events-list" class="space-y-2 bg-lucero-dark/50 border border-lucero-gold/30 rounded-xl p-3 min-h-[80px]">
+        <p class="text-xs text-slate-500 text-center py-3">得点・アシスト・カード記録はまだありません。</p>
+      </div>
+    </section>
+
+    <!-- 4. 試合メモ・振り返り -->
+    <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-4 shadow">
+      <h2 class="text-base font-extrabold text-lucero-gold border-b border-lucero-gold/30 pb-2">4. 試合メモ・ハーフタイム / 終了後振り返り</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-lucero-gold mb-1">ハーフタイム指示・修正点</label>
+          <textarea id="notes-halftime" rows="4" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="前半の課題、後半の立ち上がり・交代プランなど..."></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-lucero-gold mb-1">試合後振り返り・次戦への課題</label>
+          <textarea id="notes-fulltime" rows="4" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2.5 text-sm text-slate-200" placeholder="良かった点、改善点、カード・負傷状況など..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- アクションフッター -->
+    <div class="flex flex-wrap items-center justify-between gap-4 pt-2 pb-8">
+      <a id="footer-to-prep" href="prep.html" class="px-5 py-3 rounded-xl bg-lucero-accent border border-lucero-gold/50 text-sm font-bold text-lucero-gold hover:bg-lucero-gold/15 transition">
+        ← 前日準備ページへ戻る
+      </a>
+
+      <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="admin-only-btn bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-8 py-3 rounded-xl shadow-lg hover:opacity-95 transition">
+        当日記録を保存する
+      </button>
     </div>
 
-    <!-- PK戦入力モーダル -->
-    <div id="pk-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
-        <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-lg w-full space-y-4">
-            <h3 class="text-lg font-bold text-lucero-gold">PK戦 記録</h3>
-            <p class="text-xs text-slate-300">自チームのキッカーおよび相手チームのキック結果を入力してください。</p>
-            <div id="pk-kickers-container" class="space-y-2 max-h-[250px] overflow-y-auto pr-1"></div>
-            <button onclick="addPKRow()" class="w-full bg-lucero-cyan/20 text-lucero-cyan border border-lucero-cyan/40 py-1.5 rounded text-xs font-bold">+ キッカー追加</button>
-            <div class="flex justify-end space-x-3 pt-2">
-                <button onclick="finishPK()" class="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-sm font-bold">PK戦終了・結果確定</button>
-            </div>
-        </div>
-    </div>
+  </main>
 
-    <!-- 得点・失点記録モーダル -->
-    <div id="goal-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
-        <div class="bg-lucero-card border border-lucero-border p-6 rounded-xl max-w-md w-full space-y-4">
-            <h3 id="goal-modal-title" class="text-lg font-bold text-lucero-gold">得点記録</h3>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">時間 (分)</label>
-                    <input type="number" id="goal-minute" value="10" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200">
-                </div>
-                <div id="scorer-container">
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">得点者</label>
-                    <select id="goal-scorer-select" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200"></select>
-                </div>
-            </div>
-            <div class="flex justify-end space-x-3 pt-2">
-                <button onclick="closeGoalModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-sm font-semibold">キャンセル</button>
-                <button onclick="registerGoalOrConcede()" class="px-4 py-2 rounded-lg bg-lucero-cyan text-lucero-dark text-sm font-bold">記録する</button>
-            </div>
-        </div>
-    </div>
+  <script src="auth.js"></script>
+  <script>
+    /* 試合出場管理表 専用 GAS WebApp URL */
+    const MATCH_GAS_URL = 'https://script.google.com/macros/s/AKfycbxqh4MW7BRlnEelB-nyZJq38AE6xdJQ5c3F4Pp0nrsGt1He4jjJsMGCm1mB5D8QqA/exec';
 
-    <!-- JavaScript ロジック -->
-    <script>
-        let players = [
-            { id: 1, number: 1, name: "鈴木 健太", pos: "GK", status: "starter", playSeconds: 0 },
-            { id: 2, number: 3, name: "佐藤 翔", pos: "CB", status: "starter", playSeconds: 0 },
-            { id: 3, number: 4, name: "田中 蓮", pos: "CB", status: "starter", playSeconds: 0 },
-            { id: 4, number: 2, name: "伊藤 大輝", pos: "SB", status: "starter", playSeconds: 0 },
-            { id: 5, number: 5, name: "渡辺 湊", pos: "SB", status: "starter", playSeconds: 0 },
-            { id: 6, number: 6, name: "中村 悠人", pos: "DMF", status: "starter", playSeconds: 0 },
-            { id: 7, number: 8, name: "小林 樹", pos: "CMF", status: "starter", playSeconds: 0 },
-            { id: 8, number: 10, name: "加藤 陸", pos: "OMF", status: "starter", playSeconds: 0 },
-            { id: 9, number: 7, name: "高橋 隼人", pos: "WG", status: "starter", playSeconds: 0 },
-            { id: 10, number: 11, name: "山田 蒼", pos: "WG", status: "starter", playSeconds: 0 },
-            { id: 11, number: 9, name: "松本 蓮", pos: "CF", status: "starter", playSeconds: 0 },
-            { id: 12, number: 21, name: "井上 拓海", pos: "GK", status: "bench", playSeconds: 0 },
-            { id: 13, number: 14, name: "清水 湊斗", pos: "DF", status: "bench", playSeconds: 0 },
-            { id: 14, number: 15, name: "山口 碧", pos: "MF", status: "bench", playSeconds: 0 },
-            { id: 15, number: 18, name: "斎藤 陽向", pos: "FW", status: "bench", playSeconds: 0 },
-            { id: 16, number: 22, name: "岡田 健", pos: "DF", status: "bench", playSeconds: 0 },
-            { id: 17, number: 23, name: "中島 大輝", pos: "MF", status: "bench", playSeconds: 0 },
-            { id: 18, number: 24, name: "藤田 翔太", pos: "FW", status: "bench", playSeconds: 0 },
-            { id: 19, number: 25, name: "小川 陸", pos: "MF", status: "bench", playSeconds: 0 },
-            { id: 20, number: 26, name: "石井 蒼", pos: "DF", status: "bench", playSeconds: 0 }
-        ];
+    const STORAGE_KEYS = {
+      PREPS: 'lucero_match_preps_v1',
+      MATCHES: 'lucero_match_records_v1',
+      LOGS: 'lucero_audit_logs_v1'
+    };
 
-        let selectedPlayerForPrepSwitch = null;
-        let selectedPlayerForMatch = null;
-        let matchSeconds = 0;
-        let matchTimerInterval = null;
-        let teamGoals = 0;
-        let teamConcedes = 0;
-        let matchEvents = [];
+    let currentSession = null;
+    let isAdminEditable = false;
+    let activePrepData = null;
+    let matchPlayers = [];
+    let substitutions = [];
+    let matchEvents = [];
+    let tiebreakerChoice = ''; // '', 'ET', 'PK', 'DRAW_END'
 
-        let matchPhase = 'not_started';
-        let pendingActionType = '';
-        let goalMode = 'goal';
-        let extraHalfDuration = 10;
-        let currentSystem = '4-3-3';
+    function getMatchApiUrl() {
+      if (typeof MATCH_GAS_URL === 'string' && MATCH_GAS_URL.trim()) {
+        return MATCH_GAS_URL.trim();
+      }
+      if (typeof GAS_URL === 'string' && GAS_URL.trim()) {
+        return GAS_URL.trim();
+      }
+      return '';
+    }
 
-        function switchTab(tab) {
-            document.getElementById('tab-prep').classList.toggle('hidden', tab !== 'prep');
-            document.getElementById('tab-match').classList.toggle('hidden', tab !== 'match');
-            document.getElementById('nav-prep').className = tab === 'prep' ? 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-lucero-cyan text-lucero-dark shadow-md' : 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-lucero-accent text-slate-300 hover:bg-slate-700';
-            document.getElementById('nav-match').className = tab === 'match' ? 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-lucero-cyan text-lucero-dark shadow-md' : 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-lucero-accent text-slate-300 hover:bg-slate-700';
-            if(tab === 'match') {
-                document.getElementById('live-formation-select').value = currentSystem;
-                renderLiveMatch();
-            }
-            if(tab === 'prep') {
-                document.getElementById('formation-select').value = currentSystem;
-                renderFormationSlots();
-                if(document.getElementById('schedule-rows').children.length === 0) addScheduleRow();
-                if(document.getElementById('staff-rows').children.length === 0) addStaffRow();
-                if(document.getElementById('key-player-rows').children.length === 0) addAnalysisRow('key-player-rows', '要注意選手名・特徴など...');
-                if(document.getElementById('weak-point-rows').children.length === 0) addAnalysisRow('weak-point-rows', '相手の弱点・突くべきスペースなど...');
-            }
+    function sanitizeDisplayName(rawName) {
+      const s = String(rawName || '').trim();
+      if (!s) return 'スタッフ';
+      const cleaned = s.replace(/\s*[（(][^）)]*@[^）)]*[）)]\s*$/, '').trim();
+      if (cleaned) return cleaned;
+      if (s.includes('@')) return s.split('@')[0];
+      return s;
+    }
+
+    function initSessionAndPermissions() {
+      const user = typeof getLoginUser === 'function' ? getLoginUser() : null;
+      if (!user) {
+        if (typeof requireAuth === 'function') {
+          requireAuth({ requireAdmin: false });
+        } else {
+          window.location.replace('./index.html');
         }
+        return false;
+      }
 
-        function handlePrepModeChange() {
-            const mode = document.getElementById('prep-mode').value;
-            const newSubContainer = document.getElementById('new-sub-mode-container');
-            const editSelectContainer = document.getElementById('edit-select-container');
+      currentSession = {
+        userId: user.id || 'UNKNOWN',
+        name: sanitizeDisplayName(user.name),
+        role: user.role || 'staff',
+        rawRole: user.rawRole || ''
+      };
 
-            if (mode === 'new') {
-                newSubContainer.classList.remove('hidden');
-                newSubContainer.classList.add('flex');
-                editSelectContainer.classList.remove('flex');
-                editSelectContainer.classList.add('hidden');
-            } else {
-                newSubContainer.classList.remove('flex');
-                newSubContainer.classList.add('hidden');
-                editSelectContainer.classList.remove('hidden');
-                editSelectContainer.classList.add('flex');
-            }
-        }
+      isAdminEditable = typeof isAdminUser === 'function'
+        ? isAdminUser(user)
+        : currentSession.role === 'admin' || currentSession.rawRole === '管理者';
 
-        function handleNewTypeChange() {
-            const type = document.getElementById('new-type').value;
-            const copyContainer = document.getElementById('copy-target-container');
-            if (type === 'copy') {
-                copyContainer.classList.remove('hidden');
-                copyContainer.classList.add('flex');
-            } else {
-                copyContainer.classList.remove('flex');
-                copyContainer.classList.add('hidden');
-            }
-        }
+      const nameEl = document.getElementById('session-user-label');
+      const roleEl = document.getElementById('session-role-badge');
+      const bannerInner = document.getElementById('permission-banner-inner');
+      const bannerText = document.getElementById('permission-banner-text');
+      const rootEl = document.getElementById('match-root');
 
-        function getHalfDuration() { return parseInt(document.getElementById('match-duration-select').value) || 45; }
+      nameEl.textContent = currentSession.name;
 
-        function syncVenue(val) {
-            const venueBadge = document.getElementById('display-venue-badge');
-            if(venueBadge) {
-                venueBadge.innerText = val.trim() !== '' ? val : '未設定';
-            }
-        }
+      if (isAdminEditable) {
+        roleEl.textContent = currentSession.rawRole || '管理者';
+        roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/25 text-lucero-gold border border-lucero-gold/50';
+        bannerInner.className = 'rounded-xl border px-3.5 sm:px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-lucero-gold/10 border-lucero-gold/50 text-lucero-goldBright';
+        bannerText.textContent = '管理者権限でログイン中：スコア・交代・出場時間・カード記録が可能です。';
+        rootEl.classList.remove('readonly-locked');
+      } else {
+        roleEl.textContent = `${currentSession.rawRole || 'スタッフ'} / 閲覧のみ`;
+        roleEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        bannerInner.className = 'rounded-xl border px-3.5 sm:px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-500/15 border-amber-500/50 text-amber-200';
+        bannerText.textContent = '一般スタッフアカウントのため閲覧専用です。入力・交代・保存はできません。';
+        rootEl.classList.add('readonly-locked');
+      }
 
-        function onPrepFormationChange() {
-            currentSystem = document.getElementById('formation-select').value;
-            document.getElementById('live-formation-select').value = currentSystem;
-            renderFormationSlots();
-        }
+      return true;
+    }
 
-        function onLiveFormationChange(newSys) {
-            const oldSys = currentSystem;
-            currentSystem = newSys;
-            document.getElementById('formation-select').value = currentSystem;
-            
-            const currentMin = Math.floor(matchSeconds/60);
-            matchEvents.push(`<span class="text-lucero-cyan">${currentMin}分 システム変更:</span> ${oldSys} → ${newSys}`);
-            updateEventsLog();
-            renderLiveMatch();
-        }
+    function getAllPreps() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PREPS);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
 
-        function addNewPlayer(statusType) {
-            const newId = players.length > 0 ? Math.max(...players.map(p => p.id)) + 1 : 1;
-            players.push({ id: newId, number: newId, name: `新規選手 ${newId}`, pos: 'MF', status: statusType, playSeconds: 0 });
-            renderFormationSlots();
-            if(!document.getElementById('tab-match').classList.contains('hidden')) renderLiveMatch();
-        }
+    function saveAllPreps(list) {
+      localStorage.setItem(STORAGE_KEYS.PREPS, JSON.stringify(list));
+    }
 
-        function renderPitchRows(containerId, isMatchMode = false) {
-            const container = document.getElementById(containerId);
-            container.innerHTML = '';
-            const starters = players.filter(p => p.status === 'starter');
+    function getAllMatchRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.MATCHES);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
 
-            let rowsConfig = [];
-            if (currentSystem === '4-3-3') {
-                rowsConfig = [
-                    [starters[8] || {id:null, number:'-', name:'未割当', pos:'WG'}, starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}, starters[9] || {id:null, number:'-', name:'未割当', pos:'WG'}],
-                    [starters[5] || {id:null, number:'-', name:'未割当', pos:'DMF'}, starters[6] || {id:null, number:'-', name:'未割当', pos:'CMF'}, starters[7] || {id:null, number:'-', name:'未割当', pos:'CMF'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'SB'}, starters[4] || {id:null, number:'-', name:'未割当', pos:'SB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            } else if (currentSystem === '4-2-3-1') {
-                rowsConfig = [
-                    [starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}],
-                    [starters[8] || {id:null, number:'-', name:'未割当', pos:'WG'}, starters[7] || {id:null, number:'-', name:'未割当', pos:'OMF'}, starters[9] || {id:null, number:'-', name:'未割当', pos:'WG'}],
-                    [starters[5] || {id:null, number:'-', name:'未割当', pos:'DMF'}, starters[6] || {id:null, number:'-', name:'未割当', pos:'DMF'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'SB'}, starters[4] || {id:null, number:'-', name:'未割当', pos:'SB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            } else if (currentSystem === '4-1-4-1') {
-                rowsConfig = [
-                    [starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}],
-                    [starters[7] || {id:null, number:'-', name:'未割当', pos:'LM'}, starters[8] || {id:null, number:'-', name:'未割当', pos:'CM'}, starters[9] || {id:null, number:'-', name:'未割当', pos:'CM'}, starters[6] || {id:null, number:'-', name:'未割当', pos:'RM'}],
-                    [starters[5] || {id:null, number:'-', name:'未割当', pos:'DMF'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'SB'}, starters[4] || {id:null, number:'-', name:'未割当', pos:'SB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            } else if (currentSystem === '4-4-2') {
-                rowsConfig = [
-                    [starters[9] || {id:null, number:'-', name:'未割当', pos:'CF'}, starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}],
-                    [starters[7] || {id:null, number:'-', name:'未割当', pos:'LM'}, starters[5] || {id:null, number:'-', name:'未割当', pos:'CM'}, starters[6] || {id:null, number:'-', name:'未割当', pos:'CM'}, starters[8] || {id:null, number:'-', name:'未割当', pos:'RM'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'SB'}, starters[4] || {id:null, number:'-', name:'未割当', pos:'SB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            } else if (currentSystem === '4-4-2-diamond') {
-                rowsConfig = [
-                    [starters[9] || {id:null, number:'-', name:'未割当', pos:'CF'}, starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}],
-                    [starters[7] || {id:null, number:'-', name:'未割当', pos:'OMF'}],
-                    [starters[5] || {id:null, number:'-', name:'未割当', pos:'LM'}, starters[8] || {id:null, number:'-', name:'未割当', pos:'DMF'}, starters[6] || {id:null, number:'-', name:'未割当', pos:'RM'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'SB'}, starters[4] || {id:null, number:'-', name:'未割当', pos:'SB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            } else if (currentSystem === '3-2-3-2') {
-                rowsConfig = [
-                    [starters[9] || {id:null, number:'-', name:'未割当', pos:'CF'}, starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}],
-                    [starters[6] || {id:null, number:'-', name:'未割当', pos:'LM'}, starters[7] || {id:null, number:'-', name:'未割当', pos:'OMF'}, starters[8] || {id:null, number:'-', name:'未割当', pos:'RM'}],
-                    [starters[4] || {id:null, number:'-', name:'未割当', pos:'DMF'}, starters[5] || {id:null, number:'-', name:'未割当', pos:'DMF'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'CB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            } else if (currentSystem === '3-2-4-1') {
-                rowsConfig = [
-                    [starters[10] || {id:null, number:'-', name:'未割当', pos:'CF'}],
-                    [starters[6] || {id:null, number:'-', name:'未割当', pos:'LM'}, starters[7] || {id:null, number:'-', name:'未割当', pos:'OMF'}, starters[8] || {id:null, number:'-', name:'未割当', pos:'OMF'}, starters[9] || {id:null, number:'-', name:'未割当', pos:'RM'}],
-                    [starters[4] || {id:null, number:'-', name:'未割当', pos:'DMF'}, starters[5] || {id:null, number:'-', name:'未割当', pos:'DMF'}],
-                    [starters[1] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[2] || {id:null, number:'-', name:'未割当', pos:'CB'}, starters[3] || {id:null, number:'-', name:'未割当', pos:'CB'}],
-                    [starters[0] || {id:null, number:'-', name:'未割当', pos:'GK'}]
-                ];
-            }
+    function saveAllMatchRecords(list) {
+      localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(list));
+    }
 
-            rowsConfig.forEach(rowPlayers => {
-                const rowDiv = document.createElement('div');
-                rowDiv.className = 'flex justify-around items-center w-full px-1 sm:px-2 my-1';
-                rowPlayers.forEach(p => {
-                    const isSelected = isMatchMode ? (selectedPlayerForMatch === p.id) : (selectedPlayerForPrepSwitch === p.id);
-                    const isGK = p.pos === 'GK';
-                    const playerEl = document.createElement('div');
+    function appendAuditLog(actionType, targetId, summary, snapshotObj) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.LOGS);
+        const logs = raw ? JSON.parse(raw) : [];
+        logs.unshift({
+          logId: `LOG-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          targetType: '試合当日記録',
+          targetId,
+          actionType,
+          actorId: currentSession?.userId || 'UNKNOWN',
+          actorName: currentSession?.name || '不明',
+          actorRole: currentSession?.role || 'staff',
+          summary,
+          snapshotJson: snapshotObj,
+          loggedAt: new Date().toISOString()
+        });
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+      } catch (e) {}
+    }
 
-                    if(p.id !== null) {
-                        playerEl.onclick = () => isMatchMode ? handleMatchPlayerClick(p.id) : handlePrepPlayerClick(p.id);
-                        playerEl.className = `flex flex-col items-center cursor-pointer transition transform hover:scale-105 ${isSelected ? 'scale-110 drop-shadow-[0_0_12px_rgba(0,242,254,0.9)]' : ''}`;
-                    } else {
-                        playerEl.className = `flex flex-col items-center opacity-60`;
-                    }
-                    
-                    playerEl.innerHTML = `
-                        <div class="relative w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-black shadow-lg border ${isGK ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-gradient-to-tr from-blue-900 via-blue-700 to-[#00f2fe] text-white border-lucero-cyan/60'} ${isSelected ? 'ring-4 ring-lucero-cyan' : ''}">
-                            <span class="relative z-10 text-[10px] sm:text-xs font-mono">${p.number}</span>
-                        </div>
-                        <div class="mt-0.5 sm:mt-1 bg-lucero-dark/95 border ${isSelected ? 'border-lucero-cyan text-lucero-cyan' : 'border-lucero-border text-slate-100'} px-1.5 py-0.5 rounded text-[9px] sm:text-xs font-bold text-center shadow whitespace-nowrap">
-                            ${p.name}
-                        </div>
-                    `;
-                    rowDiv.appendChild(playerEl);
-                });
-                container.appendChild(rowDiv);
+    async function syncPrepsFromGas(showAlert = false) {
+      const apiUrl = getMatchApiUrl();
+      if (!apiUrl) return;
+      try {
+        const url = new URL(apiUrl);
+        url.searchParams.set('action', 'getPreps');
+        const res = await fetch(url.toString(), { method: 'GET' });
+        if (res.ok) {
+          const json = await res.json();
+          const list = json?.preps || json?.data || (Array.isArray(json) ? json : null);
+          if (Array.isArray(list) && list.length > 0) {
+            const localList = getAllPreps();
+            const mergedMap = new Map();
+            list.forEach((item) => {
+              if (item && item.prepId) mergedMap.set(item.prepId, item);
             });
+            localList.forEach((item) => {
+              if (item && item.prepId && !mergedMap.has(item.prepId)) {
+                mergedMap.set(item.prepId, item);
+              }
+            });
+            saveAllPreps(Array.from(mergedMap.values()));
+            populatePrepSelect(activePrepData?.prepId || '');
+            if (showAlert) alert(`GASから ${list.length} 件の前日準備データを同期しました。`);
+          }
         }
+      } catch (e) {
+        console.warn('getPreps failed:', e);
+      }
+    }
 
-        function renderFormationSlots() {
-            renderPitchRows('formation-slots-container', false);
-            renderBenchAndOutLists();
-        }
+    function populatePrepSelect(selectedPrepId = '') {
+      const select = document.getElementById('prep-source-select');
+      const list = getAllPreps();
+      select.innerHTML = '<option value="">前日準備データを選択</option>';
+      list.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.prepId;
+        opt.textContent = `${p.matchDate || '日付未定'} | ${p.teamCategory || ''} vs ${p.opponent || '未定'} (${p.prepId})`;
+        if (p.prepId === selectedPrepId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
 
-        function renderLiveMatch() {
-            renderPitchRows('pitch-slots-wrapper', true);
+    function loadPrepIntoMatch(prepId) {
+      if (!prepId) return;
+      const list = getAllPreps();
+      const found = list.find((p) => p.prepId === prepId);
+      if (!found) return;
 
-            document.getElementById('live-bench-container').innerHTML = players.filter(p => p.status === 'bench').map(p => {
-                const isSelected = selectedPlayerForMatch === p.id;
-                return `
-                    <div onclick="handleMatchPlayerClick(${p.id})" class="bg-lucero-dark p-2 rounded-lg border ${isSelected ? 'border-lucero-cyan' : 'border-lucero-border'} flex justify-between items-center cursor-pointer hover:border-lucero-gold transition">
-                        <span class="text-xs text-lucero-gold font-mono">#${p.number}</span>
-                        <span class="text-sm font-medium text-slate-200">${p.name}</span>
-                        <span class="text-xs text-lucero-gold bg-lucero-accent px-2 py-0.5 rounded">${p.pos} (控)</span>
-                    </div>
-                `;
-            }).join('') || '<p class="text-xs text-slate-500 text-center py-4">ベンチ選手なし</p>';
+      activePrepData = found;
+      document.getElementById('active-prep-id').textContent = found.prepId || '-';
+      document.getElementById('active-prep-status').textContent =
+        found.status === 'ready' ? '準備完了 (ready)' : '作成途中 (draft)';
 
-            document.getElementById('subbed-out-container').innerHTML = players.filter(p => p.status === 'subbed-out' || p.status === 'ht-subout').map(p => `
-                <div class="bg-lucero-dark/80 px-3 py-2 rounded border border-rose-500/30 flex justify-between items-center text-xs">
-                    <div>
-                        <span class="text-slate-500 font-mono">#${p.number}</span>
-                        <span class="text-slate-300">${p.name}</span>
-                    </div>
-                    <span class="text-rose-400 font-bold">${p.status === 'ht-subout' ? 'HT交代アウト' : '交代アウト'} (${Math.floor(p.playSeconds/60)}分)</span>
-                </div>
-            `).join('') || '<p class="text-xs text-slate-500 text-center py-2">交代選手なし</p>';
-        }
+      const yearCat = `${found.fiscalYear || '-'}年度 / ${found.teamCategory || '-'}`;
+      const dateVenue = `${found.matchDate || '-'} @ ${found.venue || '-'}`;
+      const halfSys = `${found.halfDuration || 30}分ハーフ / ${found.system || '4-3-3'}`;
 
-        function handlePrepPlayerClick(id) {
-            if(!id) return;
-            if(selectedPlayerForPrepSwitch === null) {
-                selectedPlayerForPrepSwitch = id;
-                renderFormationSlots();
-            } else if(selectedPlayerForPrepSwitch === id) {
-                selectedPlayerForPrepSwitch = null;
-                renderFormationSlots();
-            } else {
-                const p1 = players.find(p => p.id === selectedPlayerForPrepSwitch);
-                const p2 = players.find(p => p.id === id);
-                if(p1 && p2) {
-                    const tempStatus = p1.status; p1.status = p2.status; p2.status = tempStatus;
-                    const tempPos = p1.pos; p1.pos = p2.pos; p2.pos = tempPos;
-                }
-                selectedPlayerForPrepSwitch = null;
-                renderFormationSlots();
-            }
-        }
+      document.getElementById('summary-year-cat').textContent = yearCat;
+      document.getElementById('summary-date-venue').textContent = dateVenue;
+      document.getElementById('summary-tournament').textContent = found.tournamentName || '-';
+      document.getElementById('summary-half-sys').textContent = halfSys;
+      document.getElementById('opp-team-label').textContent = found.opponent || 'OPPONENT';
 
-        function renderBenchAndOutLists() {
-            document.getElementById('bench-list-container').innerHTML = players.filter(p => p.status === 'bench').map(p => {
-                const isSelected = selectedPlayerForPrepSwitch === p.id;
-                return `
-                    <div onclick="handlePrepPlayerClick(${p.id})" class="bg-lucero-dark p-2 rounded-lg border ${isSelected ? 'border-lucero-cyan' : 'border-lucero-border'} flex justify-between items-center cursor-pointer hover:border-lucero-gold transition">
-                        <span class="text-xs text-lucero-gold font-mono">#${p.number}</span>
-                        <span class="text-sm font-medium text-slate-200">${p.name}</span>
-                        <span class="text-xs text-lucero-gold bg-lucero-accent px-2 py-0.5 rounded">${p.pos} (控)</span>
-                    </div>
-                `;
-            }).join('') || '<p class="text-xs text-slate-500 text-center py-4">ベンチ選手なし</p>';
+      const prepLink = `prep.html?prepId=${encodeURIComponent(found.prepId)}`;
+      document.getElementById('link-to-prep').href = prepLink;
+      document.getElementById('footer-to-prep').href = prepLink;
 
-            document.getElementById('out-match-container').innerHTML = players.filter(p => p.status === 'out-match').map(p => `<div class="text-xs text-amber-400">#${p.number} ${p.name}</div>`).join('') || '<p class="text-xs text-slate-500">なし</p>';
-            document.getElementById('out-list-container').innerHTML = players.filter(p => p.status === 'out-list').map(p => `<div class="text-xs text-rose-400">#${p.number} ${p.name}</div>`).join('') || '<p class="text-xs text-slate-500">なし</p>';
-        }
-
-        function addScheduleRow() {
-            const container = document.getElementById('schedule-rows');
-            const row = document.createElement('div');
-            row.className = 'bg-lucero-dark/60 p-2.5 rounded-xl border border-lucero-border flex items-center gap-2 relative';
-            row.innerHTML = `
-                <input type="time" value="09:00" class="bg-lucero-dark border border-lucero-border rounded px-2 py-1.5 text-xs text-slate-200 w-24 shrink-0">
-                <input type="text" placeholder="例: 会場到着" class="flex-1 bg-lucero-dark border border-lucero-border rounded px-2.5 py-1.5 text-xs text-slate-200 min-w-0 pr-8">
-                <button onclick="this.parentElement.remove()" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
-            `;
-            container.appendChild(row);
-        }
-
-        function addStaffRow() {
-            const container = document.getElementById('staff-rows');
-            const row = document.createElement('div');
-            row.className = 'bg-lucero-dark/60 p-3 rounded-xl border border-lucero-border relative space-y-2';
-            row.innerHTML = `
-                <div class="absolute right-3 top-3">
-                    <button onclick="this.parentElement.parentElement.remove()" class="w-6 h-6 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
-                </div>
-                <div class="pr-8"><input type="text" placeholder="氏名" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200"></div>
-                <div><input type="text" placeholder="試合前" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200"></div>
-                <div><input type="text" placeholder="試合中" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200"></div>
-                <div><input type="text" placeholder="試合後" class="w-full bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200"></div>
-            `;
-            container.appendChild(row);
-        }
-
-        function addAnalysisRow(containerId, placeholderText) {
-            const container = document.getElementById(containerId);
-            const row = document.createElement('div');
-            row.className = 'relative flex items-center w-full';
-            row.innerHTML = `
-                <input type="text" placeholder="${placeholderText}" class="w-full bg-lucero-dark border border-lucero-border rounded-lg pl-3 pr-12 py-2 text-sm text-slate-200">
-                <button onclick="this.parentElement.remove()" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded-lg flex items-center justify-center text-xs font-bold hover:bg-rose-500/30 transition">✕</button>
-            `;
-            container.appendChild(row);
-        }
-
-        function handleMainAction() {
-            if (matchPhase === 'not_started') {
-                matchPhase = 'first_half';
-                updateMatchStatusUI('前半', 'emerald', '前半終了');
-                startTimer();
-                matchEvents.push(`<span class="text-emerald-400">0分 前半開始</span>`);
-                updateEventsLog();
-            } else if (matchPhase === 'first_half') {
-                pendingActionType = 'first_half_end';
-                openATModal('前半のアディショナルタイム (AT)');
-            } else if (matchPhase === 'halftime') {
-                matchPhase = 'second_half';
-                updateMatchStatusUI('後半', 'emerald', '後半終了');
-                startTimer();
-                matchEvents.push(`<span class="text-emerald-400">後半開始</span>`);
-                updateEventsLog();
-            } else if (matchPhase === 'second_half') {
-                pendingActionType = 'second_half_end';
-                openATModal('後半のアディショナルタイム (AT)');
-            } else if (matchPhase === 'extra_halftime') {
-                matchPhase = 'extra_first_half';
-                updateMatchStatusUI('延長前半', 'amber', '延長前半終了');
-                startTimer();
-                matchEvents.push(`<span class="text-amber-400">延長前半開始</span>`);
-                updateEventsLog();
-            } else if (matchPhase === 'extra_first_half') {
-                pendingActionType = 'extra_first_half_end';
-                openATModal('延長前半のアディショナルタイム (AT)');
-            } else if (matchPhase === 'extra_halftime_2') {
-                matchPhase = 'extra_second_half';
-                updateMatchStatusUI('延長後半', 'amber', '延長後半終了');
-                startTimer();
-                matchEvents.push(`<span class="text-amber-400">延長後半開始</span>`);
-                updateEventsLog();
-            } else if (matchPhase === 'extra_second_half') {
-                pendingActionType = 'extra_second_half_end';
-                openATModal('延長後半のアディショナルタイム (AT)');
-            }
-        }
-
-        function updateMatchStatusUI(text, colorTheme, btnText) {
-            const badge = document.getElementById('match-status-badge');
-            badge.innerText = text;
-            badge.className = `px-2.5 py-1 rounded text-xs font-bold bg-${colorTheme}-500/20 text-${colorTheme}-400 border border-${colorTheme}-500/40 inline-block`;
-            document.getElementById('btn-main-action').innerText = btnText;
-        }
-
-        function startTimer() {
-            clearInterval(matchTimerInterval);
-            matchSeconds = 0;
-            matchTimerInterval = setInterval(() => {
-                matchSeconds++;
-                const mins = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
-                const secs = String(matchSeconds % 60).padStart(2, '0');
-                document.getElementById('match-timer').innerText = `${mins}:${secs}`;
-            }, 1000);
-        }
-
-        function openATModal(title) {
-            clearInterval(matchTimerInterval);
-            document.getElementById('at-modal-title').innerText = title;
-            document.getElementById('at-modal').classList.remove('hidden');
-            document.getElementById('at-modal').classList.add('flex');
-        }
-
-        function submitAT() {
-            const atMin = parseInt(document.getElementById('at-input-minutes').value) || 0;
-            const halfDur = (matchPhase.includes('extra')) ? extraHalfDuration : getHalfDuration();
-            const totalMinutes = halfDur + atMin;
-            const addSecs = totalMinutes * 60;
-
-            document.getElementById('at-modal').classList.remove('flex');
-            document.getElementById('at-modal').classList.add('hidden');
-
-            if (pendingActionType === 'first_half_end') {
-                players.forEach(p => { if (p.status === 'starter') p.playSeconds += addSecs; });
-                matchPhase = 'halftime';
-                updateMatchStatusUI('ハーフタイム', 'amber', '後半開始');
-                document.getElementById('match-timer').innerText = `${totalMinutes}:00 (HT)`;
-                matchEvents.push(`<span class="text-amber-400">前半終了 (AT +${atMin}分)</span>`);
-                updateEventsLog();
-                alert(`前半終了しました。出場時間に ${totalMinutes}分 が加算されました。`);
-            } else if (pendingActionType === 'second_half_end') {
-                players.forEach(p => { if (p.status === 'starter') p.playSeconds += addSecs; });
-                matchPhase = 'full_time_ended';
-                matchEvents.push(`<span class="text-amber-400">試合終了 (AT +${atMin}分)</span>`);
-                updateEventsLog();
-                checkMatchResultAfterFullTime();
-            } else if (pendingActionType === 'extra_first_half_end') {
-                players.forEach(p => { if (p.status === 'starter') p.playSeconds += addSecs; });
-                matchPhase = 'extra_halftime_2';
-                updateMatchStatusUI('延長ハーフタイム', 'amber', '延長後半開始');
-                document.getElementById('match-timer').innerText = `${totalMinutes}:00 (E-HT)`;
-                matchEvents.push(`<span class="text-amber-400">延長前半終了 (AT +${atMin}分)</span>`);
-                updateEventsLog();
-                alert(`延長前半終了しました。`);
-            } else if (pendingActionType === 'extra_second_half_end') {
-                players.forEach(p => { if (p.status === 'starter') p.playSeconds += addSecs; });
-                matchEvents.push(`<span class="text-amber-400">延長後半終了 (AT +${atMin}分)</span>`);
-                updateEventsLog();
-                checkExtraMatchResultAfterFullTime();
-            }
-        }
-
-        function checkMatchResultAfterFullTime() {
-            if (teamGoals === teamConcedes) {
-                document.getElementById('endgame-modal').classList.remove('hidden');
-                document.getElementById('endgame-modal').classList.add('flex');
-            } else {
-                finishMatchCompletely();
-            }
-        }
-
-        function checkExtraMatchResultAfterFullTime() {
-            if (teamGoals === teamConcedes) {
-                openPKModal();
-            } else {
-                finishMatchCompletely('試合終了（延長戦決着）');
-            }
-        }
-
-        function selectEndGameOption(option) {
-            extraHalfDuration = parseInt(document.getElementById('extra-duration-select').value) || 10;
-
-            document.getElementById('endgame-modal').classList.remove('flex');
-            document.getElementById('endgame-modal').classList.add('hidden');
-            if (option === 'draw') finishMatchCompletely('終了（引き分け）');
-            else if (option === 'extra') {
-                matchPhase = 'extra_halftime';
-                updateMatchStatusUI(`延長前 (${extraHalfDuration}分H)`, 'amber', '延長前半開始');
-                alert(`延長戦（${extraHalfDuration}分ハーフ）を開始します。「延長前半開始」ボタンを押してください。`);
-            }
-            else if (option === 'pk') openPKModal();
-        }
-
-        function finishMatchCompletely(statusText = '試合終了') {
-            matchPhase = 'finished';
-            document.getElementById('match-status-badge').innerText = statusText;
-            document.getElementById('btn-main-action').innerText = '試合終了済み';
-            document.getElementById('btn-main-action').disabled = true;
-            alert(`試合終了 (${statusText})。出場時間が確定しました。`);
-        }
-
-        function openPKModal() {
-            document.getElementById('pk-modal').classList.remove('hidden');
-            document.getElementById('pk-modal').classList.add('flex');
-            addPKRow();
-        }
-
-        function addPKRow() {
-            const container = document.getElementById('pk-kickers-container');
-            const row = document.createElement('div');
-            row.className = 'flex items-center gap-2 bg-lucero-dark p-2 rounded border';
-            row.innerHTML = `
-                <div class="flex-1 flex flex-col gap-1">
-                    <span class="text-[10px] text-lucero-gold font-bold">自チームキッカー:</span>
-                    <select class="bg-lucero-card border rounded p-1 text-xs text-slate-200 w-full pk-self-player">
-                        ${players.map(p => `<option value="${p.id}">#${p.number} ${p.name}</option>`).join('')}
-                    </select>
-                </div>
-                <div class="w-24 flex flex-col gap-1">
-                    <span class="text-[10px] text-lucero-cyan font-bold">自チーム成否:</span>
-                    <select class="bg-lucero-card border rounded p-1 text-xs text-lucero-cyan font-bold pk-self-res">
-                        <option value="success">◯ 成功</option>
-                        <option value="fail">× 失敗</option>
-                    </select>
-                </div>
-                <div class="w-24 flex flex-col gap-1">
-                    <span class="text-[10px] text-rose-400 font-bold">相手キック:</span>
-                    <select class="bg-lucero-card border rounded p-1 text-xs text-rose-400 font-bold pk-opp-res">
-                        <option value="success">◯ 成功</option>
-                        <option value="fail">× 失敗</option>
-                    </select>
-                </div>
-                <button onclick="this.parentElement.remove()" class="text-rose-400 text-xs px-2 self-end pb-1">✕</button>
-            `;
-            container.appendChild(row);
-        }
-
-        function finishPK() {
-            document.getElementById('pk-modal').classList.remove('flex');
-            document.getElementById('pk-modal').classList.add('hidden');
-            finishMatchCompletely('試合終了（PK戦決着）');
-        }
-
-        function handleMatchPlayerClick(id) {
-            if(!id) return;
-            if (matchPhase === 'not_started' || matchPhase === 'finished' || matchPhase === 'full_time_ended') {
-                alert('現在は試合中またはハーフタイムではありません。');
-                return;
-            }
-
-            if(selectedPlayerForMatch === null) {
-                selectedPlayerForMatch = id;
-                renderLiveMatch();
-            } else if(selectedPlayerForMatch === id) {
-                selectedPlayerForMatch = null;
-                renderLiveMatch();
-            } else {
-                const p1 = players.find(p => p.id === selectedPlayerForMatch);
-                const p2 = players.find(p => p.id === id);
-
-                if(p1 && p2) {
-                    const currentMin = Math.floor(matchSeconds/60);
-                    if(p1.status === 'starter' && p2.status === 'starter') {
-                        const tempPos = p1.pos; p1.pos = p2.pos; p2.pos = tempPos;
-                        const tempName = p1.name; p1.name = p2.name; p2.name = tempName;
-                        const tempNum = p1.number; p1.number = p2.number; p2.number = tempNum;
-                        
-                        matchEvents.push(`<span class="text-lucero-cyan">${currentMin}分 ポジション入替:</span> ${p1.name} ⇄ ${p2.name}`);
-                        updateEventsLog();
-                        alert(`ポジション入替: ${p1.name} ⇄ ${p2.name}`);
-                    } else if((p1.status === 'starter' && p2.status === 'bench') || (p1.status === 'bench' && p2.status === 'starter')) {
-                        const starter = p1.status === 'starter' ? p1 : p2;
-                        const bench = p1.status === 'bench' ? p1 : p2;
-
-                        const phaseName = matchPhase.includes('halftime') ? 'HT交代' : '選手交代';
-                        if(confirm(`[${phaseName}] ${starter.name} ⇄ ${bench.name}`)) {
-                            starter.status = matchPhase.includes('halftime') ? 'ht-subout' : 'subbed-out';
-                            bench.status = 'starter';
-                            bench.pos = starter.pos;
-                            matchEvents.push(`<span class="text-amber-400">${currentMin}分 交代:</span> OUT ${starter.name} ⇄ IN ${bench.name}`);
-                            updateEventsLog();
-                        }
-                    }
-                }
-                selectedPlayerForMatch = null;
-                renderLiveMatch();
-            }
-        }
-
-        function openGoalModal(mode) {
-            goalMode = mode;
-            document.getElementById('goal-modal-title').innerText = mode === 'goal' ? '⚽ 自チーム得点記録' : '⚠️ 相手チーム失点記録';
-            document.getElementById('scorer-container').style.display = mode === 'goal' ? 'block' : 'none';
-            if (mode === 'goal') {
-                const select = document.getElementById('goal-scorer-select');
-                select.innerHTML = players.filter(p => p.status === 'starter').map(p => `<option value="${p.id}">#${p.number} ${p.name}</option>`).join('');
-            }
-            document.getElementById('goal-minute').value = Math.floor(matchSeconds / 60) || 10;
-            document.getElementById('goal-modal').classList.remove('hidden');
-            document.getElementById('goal-modal').classList.add('flex');
-        }
-
-        function closeGoalModal() {
-            document.getElementById('goal-modal').classList.remove('flex');
-            document.getElementById('goal-modal').classList.add('hidden');
-        }
-
-        function registerGoalOrConcede() {
-            const min = document.getElementById('goal-minute').value;
-            if (goalMode === 'goal') {
-                const scorerId = document.getElementById('goal-scorer-select').value;
-                const scorer = players.find(p => p.id == scorerId);
-                if(scorer) {
-                    teamGoals++;
-                    matchEvents.push(`<span class="text-lucero-gold font-bold">⚽ ${min}分 得点!</span> #${scorer.number} ${scorer.name}`);
-                }
-            } else {
-                teamConcedes++;
-                matchEvents.push(`<span class="text-rose-400 font-bold">⚠️ ${min}分 失点</span>`);
-            }
-            document.getElementById('display-score').innerText = `${teamGoals} - ${teamConcedes}`;
-            updateEventsLog();
-            closeGoalModal();
-        }
-
-        function updateEventsLog() {
-            const logContainer = document.getElementById('match-events-log');
-            logContainer.innerHTML = matchEvents.map(e => `<div>${e}</div>`).join('') || '<p class="text-slate-500">まだイベントはありません</p>';
-        }
-
-        window.onload = function() {
-            renderFormationSlots();
-            addScheduleRow();
-            addStaffRow();
-            addAnalysisRow('key-player-rows', '要注意選手名・特徴など...');
-            addAnalysisRow('weak-point-rows', '相手の弱点・突くべきスペースなど...');
-            handlePrepModeChange();
-            syncVenue(document.getElementById('prep-venue-input').value);
+      const lineup = Array.isArray(found.lineupJson) ? found.lineupJson : [];
+      matchPlayers = lineup.map((p, idx) => {
+        const isStarter = p.group === 'starter';
+        const isBench = p.group === 'bench';
+        return {
+          playerId: p.playerId || `P-${idx + 1}`,
+          number: p.number ?? (idx + 1),
+          name: p.name || `選手${idx + 1}`,
+          pos: p.pos || (isStarter ? 'MF' : 'SUB'),
+          grade: p.grade || p.playerGrade || '',
+          defaultTeam: p.defaultTeam || '',
+          group: p.group || (isStarter ? 'starter' : (isBench ? 'bench' : 'out-match')),
+          onPitch: isStarter,
+          enteredMinute: isStarter ? 0 : null,
+          exitedMinute: null,
+          baseMinutes: 0,
+          goals: 0,
+          assists: 0,
+          yellowCards: 0,
+          redCards: 0
         };
-    </script>
+      });
+
+      const existingMatch = getAllMatchRecords().find((m) => m.prepId === found.prepId);
+      if (existingMatch) {
+        applyExistingMatchRecord(existingMatch);
+      } else {
+        substitutions = [];
+        matchEvents = [];
+        tiebreakerChoice = '';
+        document.getElementById('score-h1-lucero').value = 0;
+        document.getElementById('score-h1-opp').value = 0;
+        document.getElementById('score-h2-lucero').value = 0;
+        document.getElementById('score-h2-opp').value = 0;
+        document.getElementById('score-et-lucero').value = 0;
+        document.getElementById('score-et-opp').value = 0;
+        document.getElementById('score-pk-lucero').value = 0;
+        document.getElementById('score-pk-opp').value = 0;
+        document.getElementById('current-minute-input').value = 0;
+        document.getElementById('match-phase-select').value = '1ST';
+        document.getElementById('notes-halftime').value = '';
+        document.getElementById('notes-fulltime').value = '';
+        updateTiebreakerVisibility();
+        recalculateScoresAndCheckDraw();
+        renderAllMatchViews();
+      }
+    }
+
+    function applyExistingMatchRecord(rec) {
+      if (Array.isArray(rec.players) && rec.players.length > 0) {
+        matchPlayers = rec.players;
+      }
+      substitutions = Array.isArray(rec.substitutions) ? rec.substitutions : [];
+      matchEvents = Array.isArray(rec.events) ? rec.events : [];
+      tiebreakerChoice = rec.tiebreakerChoice || '';
+
+      const sc = rec.scores || {};
+      document.getElementById('score-h1-lucero').value = sc.h1Lucero ?? 0;
+      document.getElementById('score-h1-opp').value = sc.h1Opp ?? 0;
+      document.getElementById('score-h2-lucero').value = sc.h2Lucero ?? 0;
+      document.getElementById('score-h2-opp').value = sc.h2Opp ?? 0;
+      document.getElementById('score-et-lucero').value = sc.etLucero ?? 0;
+      document.getElementById('score-et-opp').value = sc.etOpp ?? 0;
+      document.getElementById('score-pk-lucero').value = sc.pkLucero ?? 0;
+      document.getElementById('score-pk-opp').value = sc.pkOpp ?? 0;
+
+      document.getElementById('current-minute-input').value = rec.currentMinute ?? 0;
+      document.getElementById('match-phase-select').value = rec.phase || '1ST';
+      document.getElementById('notes-halftime').value = rec.notes?.halftime || '';
+      document.getElementById('notes-fulltime').value = rec.notes?.fulltime || '';
+
+      updateTiebreakerVisibility();
+      recalculateScoresAndCheckDraw();
+      renderAllMatchViews();
+    }
+
+    function getScoresState() {
+      const n = (id) => Math.max(0, parseInt(document.getElementById(id)?.value || '0', 10) || 0);
+      const h1Lucero = n('score-h1-lucero');
+      const h1Opp = n('score-h1-opp');
+      const h2Lucero = n('score-h2-lucero');
+      const h2Opp = n('score-h2-opp');
+      const etLucero = n('score-et-lucero');
+      const etOpp = n('score-et-opp');
+      const pkLucero = n('score-pk-lucero');
+      const pkOpp = n('score-pk-opp');
+
+      const showEt = tiebreakerChoice === 'ET' || etLucero > 0 || etOpp > 0;
+      const showPk = tiebreakerChoice === 'PK' || pkLucero > 0 || pkOpp > 0;
+
+      const totalLucero = h1Lucero + h2Lucero + (showEt ? etLucero : 0);
+      const totalOpp = h1Opp + h2Opp + (showEt ? etOpp : 0);
+
+      return {
+        h1Lucero, h1Opp,
+        h2Lucero, h2Opp,
+        etLucero, etOpp,
+        pkLucero, pkOpp,
+        showEt, showPk,
+        totalLucero, totalOpp
+      };
+    }
+
+    function recalculateScoresAndCheckDraw() {
+      const s = getScoresState();
+      document.getElementById('score-lucero-total').textContent = String(s.totalLucero);
+      document.getElementById('score-opp-total').textContent = String(s.totalOpp);
+
+      const etRow = document.getElementById('row-score-et');
+      const pkRow = document.getElementById('row-score-pk');
+      etRow.classList.toggle('hidden', !s.showEt);
+      etRow.classList.toggle('grid', s.showEt);
+      pkRow.classList.toggle('hidden', !s.showPk);
+      pkRow.classList.toggle('grid', s.showPk);
+
+      const panel = document.getElementById('tiebreaker-choice-panel');
+      const isDraw = s.totalLucero === s.totalOpp;
+      if (isDraw || tiebreakerChoice) {
+        panel.classList.remove('hidden');
+        document.getElementById('tiebreaker-message').textContent = isDraw
+          ? `現在 ${s.totalLucero} - ${s.totalOpp} の同点です。「延長戦」「PK戦」「引き分けで終了」から選択してください。`
+          : `同点対応モードが選択されています（現在 ${s.totalLucero} - ${s.totalOpp}）。必要に応じて進行方法を変更できます。`;
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function evaluateRegularTimeDraw() {
+      const s = getScoresState();
+      const panel = document.getElementById('tiebreaker-choice-panel');
+      panel.classList.remove('hidden');
+      if (s.totalLucero === s.totalOpp) {
+        document.getElementById('tiebreaker-message').textContent =
+          `同点（${s.totalLucero} - ${s.totalOpp}）を確認しました。「延長戦へ進む」または「PK戦へ進む」を選択してください。`;
+      } else {
+        document.getElementById('tiebreaker-message').textContent =
+          `現在のスコアは ${s.totalLucero} - ${s.totalOpp} です。同点時ルールを任意で選択することもできます。`;
+      }
+    }
+
+    function selectTiebreakerMode(mode) {
+      if (!isAdminEditable) return;
+      tiebreakerChoice = mode;
+      const phaseSelect = document.getElementById('match-phase-select');
+      if (mode === 'ET') {
+        phaseSelect.value = 'ET';
+      } else if (mode === 'PK') {
+        phaseSelect.value = 'PK';
+      } else if (mode === 'DRAW_END') {
+        phaseSelect.value = 'FT';
+      }
+      onMatchPhaseChange(phaseSelect.value);
+      updateTiebreakerVisibility();
+      recalculateScoresAndCheckDraw();
+    }
+
+    function updateTiebreakerVisibility() {
+      const badge = document.getElementById('tiebreaker-selected-badge');
+      if (tiebreakerChoice === 'ET') {
+        badge.textContent = '選択中: 延長戦 (ET)';
+      } else if (tiebreakerChoice === 'PK') {
+        badge.textContent = '選択中: PK戦 (PK)';
+      } else if (tiebreakerChoice === 'DRAW_END') {
+        badge.textContent = '選択中: 引き分け終了';
+      } else {
+        badge.textContent = '未選択';
+      }
+    }
+
+    function onMatchPhaseChange(phaseVal) {
+      const badge = document.getElementById('match-phase-badge');
+      const map = {
+        '1ST': '前半 (1ST HALF)',
+        '2ND': '後半 (2ND HALF)',
+        'ET': '延長戦 (EXTRA TIME)',
+        'PK': 'PK戦 (PENALTY SHOOTOUT)',
+        'FT': '試合終了 (FULL TIME)'
+      };
+      badge.textContent = map[phaseVal] || phaseVal;
+      syncActivePlayersMinutes();
+    }
+
+    function computePlayerTotalMinutes(player, nowMin) {
+      const base = Number(player.baseMinutes || 0);
+      if (player.onPitch && player.enteredMinute !== null && player.enteredMinute !== undefined) {
+        const diff = Math.max(0, nowMin - Number(player.enteredMinute));
+        return base + diff;
+      }
+      return base;
+    }
+
+    function syncActivePlayersMinutes() {
+      renderPlayerMinutesTable();
+    }
+
+    function executeSubstitution() {
+      if (!isAdminEditable) return;
+      const outIdx = Number(document.getElementById('sub-out-select').value);
+      const inIdx = Number(document.getElementById('sub-in-select').value);
+      const minute = Math.max(0, parseInt(document.getElementById('sub-minute-input').value || '0', 10) || 0);
+      const half = document.getElementById('sub-half-select').value;
+
+      const outPlayer = matchPlayers[outIdx];
+      const inPlayer = matchPlayers[inIdx];
+
+      if (!outPlayer || !inPlayer || outIdx === inIdx) {
+        alert('OUTとINに異なる選手を選択してください。');
+        return;
+      }
+      if (!outPlayer.onPitch) {
+        alert('OUTに選択された選手は現在ピッチ上に出ていません。');
+        return;
+      }
+
+      const startOut = outPlayer.enteredMinute ?? 0;
+      const playedSpan = Math.max(0, minute - startOut);
+      outPlayer.baseMinutes = Number(outPlayer.baseMinutes || 0) + playedSpan;
+      outPlayer.onPitch = false;
+      outPlayer.exitedMinute = minute;
+      outPlayer.group = 'bench';
+
+      inPlayer.onPitch = true;
+      inPlayer.enteredMinute = minute;
+      inPlayer.exitedMinute = null;
+      inPlayer.group = 'starter';
+      if (!inPlayer.pos || inPlayer.pos === 'SUB') {
+        inPlayer.pos = outPlayer.pos || 'MF';
+      }
+
+      document.getElementById('current-minute-input').value = String(
+        Math.max(Number(document.getElementById('current-minute-input').value || 0), minute)
+      );
+
+      substitutions.unshift({
+        id: `SUB-${Date.now()}`,
+        minute,
+        half,
+        outPlayerId: outPlayer.playerId,
+        outNumber: outPlayer.number,
+        outName: outPlayer.name,
+        inPlayerId: inPlayer.playerId,
+        inNumber: inPlayer.number,
+        inName: inPlayer.name
+      });
+
+      renderAllMatchViews();
+    }
+
+    function onEventTypeChange() {
+      const type = document.getElementById('event-type-select').value;
+      const teamSelect = document.getElementById('event-team-select');
+      if (type === 'YELLOW' || type === 'RED' || type === 'ASSIST') {
+        teamSelect.value = 'LUCERO';
+      }
+    }
+
+    function addMatchEvent() {
+      if (!isAdminEditable) return;
+      const type = document.getElementById('event-type-select').value;
+      const team = document.getElementById('event-team-select').value;
+      const playerIdx = Number(document.getElementById('event-player-select').value);
+      const minute = Math.max(0, parseInt(document.getElementById('event-minute-input').value || '0', 10) || 0);
+      const memo = document.getElementById('event-memo-input').value.trim();
+      const phase = document.getElementById('match-phase-select').value;
+
+      const player = matchPlayers[playerIdx];
+      let playerLabel = '相手選手';
+      let playerId = '';
+
+      if (team === 'LUCERO') {
+        if (!player) {
+          alert('対象選手を選択してください。');
+          return;
+        }
+        playerId = player.playerId;
+        playerLabel = `#${player.number} ${player.name}`;
+
+        if (type === 'GOAL') player.goals = Number(player.goals || 0) + 1;
+        if (type === 'ASSIST') player.assists = Number(player.assists || 0) + 1;
+        if (type === 'YELLOW') player.yellowCards = Number(player.yellowCards || 0) + 1;
+        if (type === 'RED') player.redCards = Number(player.redCards || 0) + 1;
+      } else if (memo) {
+        playerLabel = memo;
+      }
+
+      if (type === 'GOAL') {
+        const targetId = team === 'LUCERO'
+          ? (phase === 'ET' ? 'score-et-lucero' : (phase === '2ND' ? 'score-h2-lucero' : 'score-h1-lucero'))
+          : (phase === 'ET' ? 'score-et-opp' : (phase === '2ND' ? 'score-h2-opp' : 'score-h1-opp'));
+        const scoreInput = document.getElementById(targetId);
+        scoreInput.value = String((parseInt(scoreInput.value || '0', 10) || 0) + 1);
+      }
+
+      matchEvents.unshift({
+        id: `EVT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        type,
+        team,
+        phase,
+        minute,
+        playerId,
+        playerLabel,
+        memo
+      });
+
+      document.getElementById('event-memo-input').value = '';
+      recalculateScoresAndCheckDraw();
+      renderAllMatchViews();
+    }
+
+    function removeMatchEvent(eventId) {
+      if (!isAdminEditable) return;
+      const idx = matchEvents.findIndex((e) => e.id === eventId);
+      if (idx < 0) return;
+      const evt = matchEvents[idx];
+
+      if (evt.team === 'LUCERO' && evt.playerId) {
+        const p = matchPlayers.find((item) => item.playerId === evt.playerId);
+        if (p) {
+          if (evt.type === 'GOAL') p.goals = Math.max(0, Number(p.goals || 0) - 1);
+          if (evt.type === 'ASSIST') p.assists = Math.max(0, Number(p.assists || 0) - 1);
+          if (evt.type === 'YELLOW') p.yellowCards = Math.max(0, Number(p.yellowCards || 0) - 1);
+          if (evt.type === 'RED') p.redCards = Math.max(0, Number(p.redCards || 0) - 1);
+        }
+      }
+
+      if (evt.type === 'GOAL') {
+        const targetId = evt.team === 'LUCERO'
+          ? (evt.phase === 'ET' ? 'score-et-lucero' : (evt.phase === '2ND' ? 'score-h2-lucero' : 'score-h1-lucero'))
+          : (evt.phase === 'ET' ? 'score-et-opp' : (evt.phase === '2ND' ? 'score-h2-opp' : 'score-h1-opp'));
+        const scoreInput = document.getElementById(targetId);
+        scoreInput.value = String(Math.max(0, (parseInt(scoreInput.value || '0', 10) || 0) - 1));
+      }
+
+      matchEvents.splice(idx, 1);
+      recalculateScoresAndCheckDraw();
+      renderAllMatchViews();
+    }
+
+    function populateSubAndEventSelects() {
+      const outSelect = document.getElementById('sub-out-select');
+      const inSelect = document.getElementById('sub-in-select');
+      const evtSelect = document.getElementById('event-player-select');
+
+      outSelect.innerHTML = '';
+      inSelect.innerHTML = '';
+      evtSelect.innerHTML = '';
+
+      matchPlayers.forEach((p, idx) => {
+        const label = `#${p.number} ${p.name} (${p.pos || '-'})`;
+
+        if (p.onPitch) {
+          const optOut = document.createElement('option');
+          optOut.value = String(idx);
+          optOut.textContent = `${label} [出場中]`;
+          outSelect.appendChild(optOut);
+        } else if (p.group !== 'out-match') {
+          const optIn = document.createElement('option');
+          optIn.value = String(idx);
+          optIn.textContent = `${label} [ベンチ]`;
+          inSelect.appendChild(optIn);
+        }
+
+        const optEvt = document.createElement('option');
+        optEvt.value = String(idx);
+        optEvt.textContent = `${label}${p.onPitch ? ' ★' : ''}`;
+        evtSelect.appendChild(optEvt);
+      });
+    }
+
+    function renderSubstitutionLogs() {
+      const box = document.getElementById('substitution-log-list');
+      box.innerHTML = '';
+      if (!substitutions.length) {
+        box.innerHTML = '<p class="text-slate-500 text-center py-1">交代履歴はまだありません。</p>';
+        return;
+      }
+      substitutions.forEach((s) => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 bg-lucero-card/80 border border-lucero-gold/25 rounded-lg px-3 py-1.5';
+        row.innerHTML = `
+          <span class="font-mono font-bold text-lucero-gold">${s.minute}分 (${s.half})</span>
+          <span class="text-rose-300 font-semibold">OUT: #${s.outNumber} ${s.outName}</span>
+          <span class="text-emerald-300 font-bold">IN: #${s.inNumber} ${s.inName}</span>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function renderPlayerMinutesTable() {
+      const tbody = document.getElementById('player-minutes-tbody');
+      tbody.innerHTML = '';
+
+      const nowMin = Math.max(0, parseInt(document.getElementById('current-minute-input')?.value || '0', 10) || 0);
+      let onPitchCnt = 0;
+      let onBenchCnt = 0;
+
+      matchPlayers.forEach((p) => {
+        if (p.onPitch) onPitchCnt++;
+        else if (p.group !== 'out-match') onBenchCnt++;
+
+        const totalMin = computePlayerTotalMinutes(p, nowMin);
+        const tr = document.createElement('tr');
+        tr.className = p.onPitch ? 'bg-lucero-gold/10' : '';
+
+        const statusBadge = p.onPitch
+          ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">出場中</span>'
+          : (p.group === 'out-match'
+            ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-700 text-slate-400">メンバー外</span>'
+            : '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40">ベンチ</span>');
+
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-mono font-bold text-lucero-gold">#${p.number}</td>
+          <td class="py-2 px-3 font-bold text-slate-100">${p.name}</td>
+          <td class="py-2 px-3 text-xs text-slate-300">${[p.grade, p.defaultTeam].filter(Boolean).join(' / ') || '-'}</td>
+          <td class="py-2 px-3">${statusBadge}</td>
+          <td class="py-2 px-3 text-right font-mono font-extrabold text-lucero-goldBright">${totalMin}分</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-emerald-300">${p.goals || 0}</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-sky-300">${p.assists || 0}</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-amber-300">${p.yellowCards || 0}</td>
+          <td class="py-2 px-3 text-center font-mono font-bold text-rose-400">${p.redCards || 0}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('on-pitch-count').textContent = String(onPitchCnt);
+      document.getElementById('on-bench-count').textContent = String(onBenchCnt);
+    }
+
+    function renderMatchEventsList() {
+      const box = document.getElementById('match-events-list');
+      box.innerHTML = '';
+
+      if (!matchEvents.length) {
+        box.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">得点・アシスト・カード記録はまだありません。</p>';
+        return;
+      }
+
+      const labelMap = {
+        GOAL: { icon: '⚽ 得点', cls: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10' },
+        ASSIST: { icon: '👟 アシスト', cls: 'text-sky-300 border-sky-500/40 bg-sky-500/10' },
+        YELLOW: { icon: '🟨 イエロー', cls: 'text-amber-300 border-amber-400/50 bg-amber-500/15' },
+        RED: { icon: '🟥 レッド', cls: 'text-rose-400 border-rose-500/50 bg-rose-500/15' }
+      };
+
+      matchEvents.forEach((evt) => {
+        const meta = labelMap[evt.type] || { icon: evt.type, cls: 'text-slate-200 border-slate-600 bg-slate-800' };
+        const teamText = evt.team === 'LUCERO' ? 'LUCERO' : '相手';
+
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 bg-lucero-card/90 border border-lucero-gold/25 rounded-lg px-3 py-2 text-xs';
+
+        const left = document.createElement('div');
+        left.className = 'flex flex-wrap items-center gap-2 min-w-0';
+        left.innerHTML = `
+          <span class="font-mono font-bold text-lucero-gold">${evt.minute}分</span>
+          <span class="px-2 py-0.5 rounded border font-bold ${meta.cls}">${meta.icon}</span>
+          <span class="font-bold text-slate-300">[${teamText}]</span>
+          <span class="font-bold text-white">${evt.playerLabel}</span>
+          ${evt.memo ? `<span class="text-slate-400">(${evt.memo})</span>` : ''}
+        `;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'admin-only-btn px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-bold hover:bg-rose-500/30';
+        delBtn.textContent = '削除';
+        delBtn.addEventListener('click', () => removeMatchEvent(evt.id));
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        box.appendChild(row);
+      });
+    }
+
+    function renderAllMatchViews() {
+      populateSubAndEventSelects();
+      renderSubstitutionLogs();
+      renderPlayerMinutesTable();
+      renderMatchEventsList();
+    }
+
+    async function saveMatchRecord() {
+      if (!isAdminEditable) {
+        alert('管理者権限がないため保存できません。');
+        return;
+      }
+
+      const nowMin = Math.max(0, parseInt(document.getElementById('current-minute-input')?.value || '0', 10) || 0);
+      const scores = getScoresState();
+      const nowIso = new Date().toISOString();
+
+      const finalizedPlayers = matchPlayers.map((p) => ({
+        ...p,
+        computedMinutes: computePlayerTotalMinutes(p, nowMin)
+      }));
+
+      const payload = {
+        matchId: activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : `MATCH-${Date.now()}`,
+        prepId: activePrepData?.prepId || '',
+        fiscalYear: activePrepData?.fiscalYear || '2026',
+        tournamentName: activePrepData?.tournamentName || '',
+        teamCategory: activePrepData?.teamCategory || '',
+        matchDate: activePrepData?.matchDate || '',
+        opponent: activePrepData?.opponent || '',
+        venue: activePrepData?.venue || '',
+        halfDuration: activePrepData?.halfDuration || 30,
+        phase: document.getElementById('match-phase-select').value,
+        currentMinute: nowMin,
+        tiebreakerChoice,
+        scores,
+        players: finalizedPlayers,
+        substitutions,
+        events: matchEvents,
+        notes: {
+          halftime: document.getElementById('notes-halftime').value,
+          fulltime: document.getElementById('notes-fulltime').value
+        },
+        updatedById: currentSession?.userId || 'UNKNOWN',
+        updatedByName: currentSession?.name || '不明',
+        updatedAt: nowIso
+      };
+
+      const list = getAllMatchRecords();
+      const idx = list.findIndex((m) => m.matchId === payload.matchId);
+      if (idx >= 0) {
+        list[idx] = payload;
+      } else {
+        list.unshift(payload);
+      }
+      saveAllMatchRecords(list);
+
+      appendAuditLog(
+        idx >= 0 ? 'UPDATE' : 'CREATE',
+        payload.matchId,
+        `${payload.matchDate || ''} ${payload.teamCategory} vs ${payload.opponent || '未定'} (${scores.totalLucero}-${scores.totalOpp}) 当日記録を保存`,
+        payload
+      );
+
+      let gasSynced = false;
+      const apiUrl = getMatchApiUrl();
+      if (apiUrl) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveMatchRecord',
+              user: currentSession,
+              ...payload,
+              data: payload
+            })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            gasSynced = Boolean(json && (json.ok || json.status === 'success'));
+          }
+        } catch (err) {
+          console.warn('GAS saveMatchRecord failed:', err);
+        }
+      }
+
+      const statusEl = document.getElementById('save-status-text');
+      const nowTime = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      statusEl.textContent = gasSynced
+        ? `保存完了（GAS同期済 / ${nowTime}）`
+        : `保存完了（ローカル保存 / ${nowTime}）`;
+      statusEl.className = 'text-xs font-mono text-lucero-gold font-bold';
+
+      alert('試合当日記録を保存しました。');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!initSessionAndPermissions()) return;
+
+      await syncPrepsFromGas(false);
+
+      const preps = getAllPreps();
+      const params = new URLSearchParams(window.location.search);
+      const targetPrepId = params.get('prepId') || (preps[0] ? preps[0].prepId : '');
+
+      populatePrepSelect(targetPrepId);
+      if (targetPrepId) {
+        loadPrepIntoMatch(targetPrepId);
+      } else {
+        renderAllMatchViews();
+      }
+    });
+  </script>
 </body>
 </html>
