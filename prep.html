@@ -508,7 +508,7 @@
   <script src="auth.js"></script>
   <script>
     /* 試合出場管理表 専用 GAS WebApp URL */
-    const MATCH_GAS_URL = 'https://script.google.com/macros/s/AKfycbysqy2E5yk-25BTQvs2h7nxRKuwpSS1MJshJRJeyRHzYAKhPTvKL61hob641Selvwd2Xw/exec';
+    const MATCH_GAS_URL = 'https://script.google.com/macros/s/AKfycbxqh4MW7BRlnEelB-nyZJq38AE6xdJQ5c3F4Pp0nrsGt1He4jjJsMGCm1mB5D8QqA/exec';
 
     function getMatchApiUrl() {
       if (typeof MATCH_GAS_URL === 'string' && MATCH_GAS_URL.trim()) {
@@ -1569,7 +1569,7 @@
 
             const topLine = document.createElement('div');
             topLine.className = 'text-[9px] sm:text-[11px] font-mono font-bold text-sky-400 leading-none truncate w-full';
-            topLine.textContent = `#${p.number}·${displayPos}`;
+            topLine.textContent = `#${p.number} · ${displayPos}`;
 
             const nameLine = document.createElement('div');
             nameLine.className = 'text-[10px] sm:text-sm font-black text-white leading-tight truncate w-full my-auto';
