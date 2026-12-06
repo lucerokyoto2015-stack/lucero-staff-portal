@@ -172,9 +172,9 @@
         <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-400 mb-1">チーム区分</label>
           <select id="team-category-select" onchange="onFiscalYearOrCategoryChange()" class="w-full min-w-0 bg-lucero-dark border border-lucero-border rounded-lg p-2 text-sm text-slate-200 font-bold">
-            <option value="U-15">U-15</option>
-            <option value="U-14" selected>U-14</option>
-            <option value="U-13">U-13</option>
+            <option value="U15">U15</option>
+            <option value="U14" selected>U14</option>
+            <option value="U13">U13</option>
             <option value="A">A</option>
             <option value="B">B</option>
             <option value="C">C</option>
@@ -213,8 +213,11 @@
     <section class="bg-lucero-card p-4 sm:p-5 rounded-xl border border-lucero-border space-y-4">
       <div class="flex flex-wrap justify-between items-start gap-2 border-b border-lucero-border pb-2">
         <div class="min-w-0">
-          <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
-          <p class="text-xs text-slate-400 mt-0.5">※選手をタップすると位置入替・グループ移動ができます。背番号の変更・一括修正は「背番号一括編集」ボタンから行えます（管理者のみ）</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
+            <span id="roster-sync-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-lucero-dark border border-lucero-border text-slate-300">選手一覧 読込中...</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">※A/B/Cは defaultTeam、U15/U14/U13は grade から自動抽出します。選手をタップすると位置入替・グループ移動ができます。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openBulkJerseyModal()" class="admin-only-btn px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 text-xs font-bold hover:bg-amber-500/30 transition">
@@ -230,8 +233,8 @@
             <option value="3-2-3-2">3-2-3-2</option>
             <option value="3-2-4-1">3-2-4-1</option>
           </select>
-          <button type="button" onclick="autoPopulateRosterFromMaster()" class="admin-only-btn px-3 py-1 rounded-lg bg-lucero-accent border border-lucero-border text-xs font-semibold text-slate-200 hover:border-lucero-cyan transition">
-            名簿読込
+          <button type="button" onclick="autoPopulateRosterFromMaster(true)" class="admin-only-btn px-3 py-1 rounded-lg bg-lucero-accent border border-lucero-border text-xs font-semibold text-slate-200 hover:border-lucero-cyan transition">
+            選手一覧から再読込
           </button>
         </div>
       </div>
@@ -272,7 +275,7 @@
           <div>
             <div class="flex justify-between items-center gap-2 mb-2 flex-wrap">
               <h3 class="text-sm font-bold text-amber-400">メンバー外（帯同）</h3>
-              <button type="button" onclick="openAllRosterModalForOutMatch()" class="admin-only-btn bg-amber-400/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-amber-400/30 transition">+ 在籍選手から追加</button>
+              <button type="button" onclick="openAllRosterModalForOutMatch()" class="admin-only-btn bg-amber-400/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-amber-400/30 transition">+ 選手一覧から追加</button>
             </div>
             <div id="out-match-container" class="space-y-2 bg-lucero-dark/50 p-3 rounded-xl border border-lucero-border min-h-[90px] max-h-[220px] overflow-y-auto"></div>
           </div>
@@ -458,14 +461,14 @@
     </div>
   </div>
 
-  <!-- 在籍全選手から「メンバー外」へ追加モーダル -->
+  <!-- 選手一覧から「メンバー外」へ追加モーダル -->
   <div id="all-roster-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-3 sm:p-4">
     <div class="bg-lucero-card border border-lucero-border p-4 sm:p-6 rounded-xl max-w-lg w-full space-y-4 max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between gap-2 border-b border-lucero-border pb-2 shrink-0">
-        <h3 class="text-sm sm:text-base font-bold text-amber-400">在籍全選手から「メンバー外（帯同）」へ追加</h3>
+        <h3 class="text-sm sm:text-base font-bold text-amber-400">選手一覧から「メンバー外（帯同）」へ追加</h3>
         <button type="button" onclick="closeAllRosterModal()" class="text-slate-400 hover:text-white text-sm font-bold shrink-0">✕</button>
       </div>
-      <p class="text-xs text-slate-400 shrink-0">追加する在籍選手を選択してください（現在スタメン・ベンチの選手も選択するとメンバー外へ移動します）。</p>
+      <p class="text-xs text-slate-400 shrink-0">追加する選手を選択してください（現在スタメン・ベンチの選手も選択するとメンバー外へ移動します）。</p>
       <div id="all-roster-candidate-list" class="space-y-2 flex-1 overflow-y-auto pr-1"></div>
       <div class="flex justify-end pt-2 shrink-0">
         <button type="button" onclick="closeAllRosterModal()" class="px-4 py-2 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
@@ -521,13 +524,11 @@
       PREPS: 'lucero_match_preps_v1',
       TOURNAMENTS: 'lucero_tournament_master_v1',
       LOGS: 'lucero_audit_logs_v1',
-      ENROLLED_PLAYERS: 'lucero_enrolled_players_v1'
+      PLAYERS_MASTER: 'lucero_players_master_v1'
     };
 
-    /* 大会名マスタ（「各種マスタ」タブ gid=656728507） */
-    const MASTER_SPREADSHEET_ID = '11XHVn4MQ13sC2VYjzkK0W-bsqdc8Na857eA9LSFrYU4';
-    const MASTER_SHEET_GID = '656728507';
     const MASTER_SHEET_NAME = '各種マスタ';
+    const PLAYER_SHEET_NAME = '選手一覧';
 
     const FALLBACK_TOURNAMENTS = [
       '都道府県リーグ 1部',
@@ -537,29 +538,6 @@
       '地域カップ戦',
       'トレーニングマッチ'
     ];
-
-    const DEFAULT_PLAYERS_BY_YEAR_CAT = {
-      '2026:U-14': [
-        { playerId: 'P-1401', grade: 'U-14', defaultTeam: 'U-14', number: 1, name: '清水 陸', pos: 'GK', active: true },
-        { playerId: 'P-1402', grade: 'U-14', defaultTeam: 'U-14', number: 2, name: '大橋 碧', pos: 'RB', active: true },
-        { playerId: 'P-1403', grade: 'U-14', defaultTeam: 'U-14', number: 3, name: '原田 結翔', pos: 'RCB', active: true },
-        { playerId: 'P-1404', grade: 'U-14', defaultTeam: 'U-14', number: 4, name: '斎藤 蒼', pos: 'LCB', active: true },
-        { playerId: 'P-1405', grade: 'U-14', defaultTeam: 'U-14', number: 5, name: '松本 律', pos: 'LB', active: true },
-        { playerId: 'P-1406', grade: 'U-14', defaultTeam: 'U-14', number: 6, name: '井上 大翔', pos: 'RCM', active: true },
-        { playerId: 'P-1407', grade: 'U-14', defaultTeam: 'U-14', number: 7, name: '岡本 颯太', pos: 'CDM', active: true },
-        { playerId: 'P-1408', grade: 'U-14', defaultTeam: 'U-14', number: 8, name: '西村 陽翔', pos: 'LCM', active: true },
-        { playerId: 'P-1409', grade: 'U-14', defaultTeam: 'U-14', number: 9, name: '森田 悠真', pos: 'RW', active: true },
-        { playerId: 'P-1410', grade: 'U-14', defaultTeam: 'U-14', number: 10, name: '藤原 蓮', pos: 'ST', active: true },
-        { playerId: 'P-1411', grade: 'U-14', defaultTeam: 'U-14', number: 11, name: '川口 湊', pos: 'LW', active: true },
-        { playerId: 'P-1412', grade: 'U-14', defaultTeam: 'U-14', number: 12, name: '井上 拓海', pos: 'GK', active: true },
-        { playerId: 'P-1413', grade: 'U-14', defaultTeam: 'U-14', number: 13, name: '清水 湊斗', pos: 'DF', active: true },
-        { playerId: 'P-1414', grade: 'U-14', defaultTeam: 'U-14', number: 14, name: '山口 碧', pos: 'MF', active: true },
-        { playerId: 'P-1415', grade: 'U-14', defaultTeam: 'U-14', number: 15, name: '斎藤 陽向', pos: 'FW', active: true },
-        { playerId: 'P-1416', grade: 'U-14', defaultTeam: 'U-14', number: 16, name: '田中 翔太', pos: 'DF', active: true },
-        { playerId: 'P-1417', grade: 'U-14', defaultTeam: 'U-14', number: 17, name: '鈴木 暖人', pos: 'MF', active: true },
-        { playerId: 'P-1418', grade: 'U-14', defaultTeam: 'U-14', number: 18, name: '高橋 悠斗', pos: 'FW', active: true }
-      ]
-    };
 
     const FORMATION_TEMPLATES = {
       '4-3-3': [
@@ -617,20 +595,46 @@
     let currentCreatedMeta = { createdById: '', createdByName: '', createdAt: '' };
     let currentSystem = '4-3-3';
     let rosterPlayers = [];
-    let enrolledPlayersCache = [];
+    let playersMasterCache = [];
     let swapSourceIndex = null;
 
-    function normalizeStageLabel(label, fallback = 'U-14') {
-      if (!label) return fallback;
-      const map = {
-        '中1': 'U-13',
-        '1年': 'U-13',
-        '中2': 'U-14',
-        '2年': 'U-14',
-        '中3': 'U-15',
-        '3年': 'U-15'
-      };
-      return map[label] || label;
+    /* チーム区分・学年・チームの正規化ヘルパー */
+    function normalizeGradeCode(val) {
+      const raw = String(val || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!raw) return '';
+      if (raw === 'U13' || raw === 'U-13' || raw === '中1' || raw === '1年' || raw === '1') return 'U13';
+      if (raw === 'U14' || raw === 'U-14' || raw === '中2' || raw === '2年' || raw === '2') return 'U14';
+      if (raw === 'U15' || raw === 'U-15' || raw === '中3' || raw === '3年' || raw === '3') return 'U15';
+      return raw.replace(/-/g, '');
+    }
+
+    function normalizeDefaultTeamCode(val) {
+      const raw = String(val || '').trim().toUpperCase();
+      if (!raw) return '';
+      if (raw === 'A' || raw === 'チームA' || raw === 'Aチーム') return 'A';
+      if (raw === 'B' || raw === 'チームB' || raw === 'Bチーム') return 'B';
+      if (raw === 'C' || raw === 'チームC' || raw === 'Cチーム') return 'C';
+      return raw;
+    }
+
+    function normalizeCategoryCode(val) {
+      const raw = String(val || '').trim().toUpperCase().replace(/\s+/g, '');
+      const gradeNorm = normalizeGradeCode(raw);
+      if (gradeNorm === 'U13' || gradeNorm === 'U14' || gradeNorm === 'U15') return gradeNorm;
+      return normalizeDefaultTeamCode(raw);
+    }
+
+    function parseActiveFlag(val) {
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'number') return val !== 0;
+      const s = String(val ?? '').trim().toLowerCase();
+      if (s === '' || s === 'true' || s === '1' || s === 'yes' || s === '在籍' || s === '有効' || s === '○') {
+        return true;
+      }
+      if (s === 'false' || s === '0' || s === 'no' || s === '退団' || s === '無効' || s === '×') {
+        return false;
+      }
+      return true;
     }
 
     function initSessionAndPermissions() {
@@ -681,23 +685,219 @@
       return true;
     }
 
-    function getEnrolledPlayersMaster() {
+    /* ===== 選手一覧（playerId / grade / defaultTeam / number / name / pos / active）取得＆抽出 ===== */
+    function normalizePlayerRecord(raw, idx = 0) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      // defaultTeam（および defauloteam 表記ゆれ）に対応
+      const rawDefaultTeam =
+        raw.defaultTeam ??
+        raw.default_team ??
+        raw.defauloteam ??
+        raw['defaultTeam'] ??
+        raw['defauloteam'] ??
+        raw['所属チーム'] ??
+        '';
+
+      const rawGrade =
+        raw.grade ??
+        raw['grade'] ??
+        raw['学年'] ??
+        '';
+
+      const name = String(raw.name ?? raw['name'] ?? raw['選手名'] ?? '').trim();
+      if (!name) return null;
+
+      const rawNum = raw.number ?? raw['number'] ?? raw['背番号'] ?? (idx + 1);
+      const numParsed = parseInt(String(rawNum).replace(/[^0-9]/g, ''), 10);
+      const number = Number.isNaN(numParsed) ? (idx + 1) : numParsed;
+
+      const gradeNorm = normalizeGradeCode(rawGrade);
+      const defaultTeamNorm = normalizeDefaultTeamCode(rawDefaultTeam);
+      const pos = String(raw.pos ?? raw['pos'] ?? raw['ポジション'] ?? 'MF').trim() || 'MF';
+      const playerId = String(raw.playerId ?? raw.player_id ?? raw['playerId'] ?? `P-${String(idx + 1).padStart(3, '0')}`).trim();
+      const active = parseActiveFlag(raw.active ?? raw['active'] ?? raw['在籍'] ?? true);
+
+      return {
+        playerId,
+        grade: gradeNorm,
+        defaultTeam: defaultTeamNorm,
+        number,
+        name,
+        pos,
+        active
+      };
+    }
+
+    function getCachedPlayersMaster() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEYS.ENROLLED_PLAYERS);
+        const raw = localStorage.getItem(STORAGE_KEYS.PLAYERS_MASTER);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((p) => ({
-              ...p,
-              grade: normalizeStageLabel(p.grade, p.defaultTeam || 'U-14'),
-              defaultTeam: normalizeStageLabel(p.defaultTeam, 'U-14')
-            }));
+          if (Array.isArray(parsed)) {
+            return parsed.map((p, i) => normalizePlayerRecord(p, i)).filter(Boolean);
           }
         }
       } catch (e) {}
-      const fallback = Object.values(DEFAULT_PLAYERS_BY_YEAR_CAT).flat();
-      localStorage.setItem(STORAGE_KEYS.ENROLLED_PLAYERS, JSON.stringify(fallback));
-      return fallback;
+      return [];
+    }
+
+    function saveCachedPlayersMaster(list) {
+      const cleaned = (Array.isArray(list) ? list : [])
+        .map((p, i) => normalizePlayerRecord(p, i))
+        .filter(Boolean);
+      localStorage.setItem(STORAGE_KEYS.PLAYERS_MASTER, JSON.stringify(cleaned));
+      return cleaned;
+    }
+
+    async function fetchPlayersFromGas() {
+      const apiUrl = getMatchApiUrl();
+      if (!apiUrl) return null;
+
+      try {
+        const url = new URL(apiUrl);
+        url.searchParams.set('action', 'getPlayers');
+        url.searchParams.set('sheet', PLAYER_SHEET_NAME);
+
+        const res = await fetch(url.toString(), { method: 'GET' });
+        if (res.ok) {
+          const json = await res.json();
+          const rawRows = json?.players || json?.data || json?.rows || (Array.isArray(json) ? json : null);
+          if (Array.isArray(rawRows)) {
+            return rawRows.map((r, i) => normalizePlayerRecord(r, i)).filter(Boolean);
+          }
+        }
+      } catch (e) {
+        console.warn('GAS GET getPlayers failed:', e);
+      }
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'getPlayers',
+            sheet: PLAYER_SHEET_NAME
+          })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const rawRows = json?.players || json?.data || json?.rows || (Array.isArray(json) ? json : null);
+          if (Array.isArray(rawRows)) {
+            return rawRows.map((r, i) => normalizePlayerRecord(r, i)).filter(Boolean);
+          }
+        }
+      } catch (e) {
+        console.warn('GAS POST getPlayers failed:', e);
+      }
+
+      return null;
+    }
+
+    function updateRosterBadge(text, mode = 'info') {
+      const badge = document.getElementById('roster-sync-badge');
+      if (!badge) return;
+      badge.textContent = text;
+      if (mode === 'ok') {
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+      } else if (mode === 'warn') {
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300';
+      } else {
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-lucero-dark border border-lucero-border text-slate-300';
+      }
+    }
+
+    async function syncPlayersMasterFromSheet(forceRemote = false) {
+      if (!forceRemote && playersMasterCache.length > 0) {
+        return playersMasterCache;
+      }
+
+      updateRosterBadge('選手一覧 同期中...', 'info');
+      const fetched = await fetchPlayersFromGas();
+
+      if (fetched && fetched.length > 0) {
+        playersMasterCache = saveCachedPlayersMaster(fetched);
+        updateRosterBadge(`選手一覧 同期済 (${playersMasterCache.length}名)`, 'ok');
+        return playersMasterCache;
+      }
+
+      const cached = getCachedPlayersMaster();
+      if (cached.length > 0) {
+        playersMasterCache = cached;
+        updateRosterBadge(`キャッシュ表示 (${cached.length}名)`, 'warn');
+        return playersMasterCache;
+      }
+
+      playersMasterCache = [];
+      updateRosterBadge('選手一覧 0件（シートを確認）', 'warn');
+      return [];
+    }
+
+    /* チーム区分に応じた選手抽出：
+       - A, B, C 選択 ➤ defaultTeam から抽出
+       - U15, U14, U13 選択 ➤ grade から抽出 */
+    function filterPlayersByCategory(categoryValue) {
+      const cat = normalizeCategoryCode(categoryValue);
+      const activeList = playersMasterCache.filter((p) => p.active !== false);
+
+      if (cat === 'A' || cat === 'B' || cat === 'C') {
+        return activeList.filter((p) => normalizeDefaultTeamCode(p.defaultTeam) === cat);
+      }
+
+      if (cat === 'U15' || cat === 'U14' || cat === 'U13') {
+        return activeList.filter((p) => normalizeGradeCode(p.grade) === cat);
+      }
+
+      return activeList;
+    }
+
+    function buildRosterFromCategory(categoryValue) {
+      const filtered = filterPlayersByCategory(categoryValue);
+      const slotPosList = FORMATION_TEMPLATES[currentSystem].flat();
+      const catNorm = normalizeCategoryCode(categoryValue);
+
+      return filtered.map((p, idx) => {
+        let group = 'out-match';
+        let assignedPos = p.pos || 'MF';
+        if (idx < 11) {
+          group = 'starter';
+          assignedPos = slotPosList[idx] || p.pos || 'MF';
+        } else if (idx < 20) {
+          group = 'bench';
+          assignedPos = 'SUB';
+        }
+        return {
+          playerId: p.playerId,
+          playerGrade: p.grade || (catNorm.startsWith('U') ? catNorm : ''),
+          defaultTeam: p.defaultTeam || (['A', 'B', 'C'].includes(catNorm) ? catNorm : ''),
+          number: p.number,
+          name: p.name,
+          pos: assignedPos,
+          group,
+          active: p.active !== false
+        };
+      });
+    }
+
+    async function autoPopulateRosterFromMaster(forceRemote = false) {
+      if (!isAdminEditable) return;
+      await syncPlayersMasterFromSheet(forceRemote);
+      const cat = document.getElementById('team-category-select').value;
+      rosterPlayers = buildRosterFromCategory(cat);
+      swapSourceIndex = null;
+      renderAllRosterViews();
+    }
+
+    /* チーム区分・年度変更時に自動で選手一覧から更新 */
+    async function onFiscalYearOrCategoryChange() {
+      if (!isAdminEditable) return;
+      if (playersMasterCache.length === 0) {
+        await syncPlayersMasterFromSheet(false);
+      }
+      const cat = document.getElementById('team-category-select').value;
+      rosterPlayers = buildRosterFromCategory(cat);
+      swapSourceIndex = null;
+      renderAllRosterViews();
     }
 
     /* ===== GAS経由で「各種マスタ」A列から大会名を取得 ===== */
@@ -738,17 +938,12 @@
 
     async function fetchTournamentsFromGas() {
       const apiUrl = getMatchApiUrl();
-      if (!apiUrl) {
-        console.warn('MATCH_GAS_URL が設定されていません。');
-        return null;
-      }
+      if (!apiUrl) return null;
 
       try {
         const url = new URL(apiUrl);
         url.searchParams.set('action', 'getMasters');
         url.searchParams.set('sheet', MASTER_SHEET_NAME);
-        url.searchParams.set('spreadsheetId', MASTER_SPREADSHEET_ID);
-        url.searchParams.set('gid', MASTER_SHEET_GID);
 
         const res = await fetch(url.toString(), { method: 'GET' });
         if (res.ok) {
@@ -767,9 +962,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'getMasters',
-            sheet: MASTER_SHEET_NAME,
-            spreadsheetId: MASTER_SPREADSHEET_ID,
-            gid: MASTER_SHEET_GID
+            sheet: MASTER_SHEET_NAME
           })
         });
         if (res.ok) {
@@ -906,8 +1099,6 @@
             body: JSON.stringify({
               action: 'addTournamentMaster',
               sheet: MASTER_SHEET_NAME,
-              spreadsheetId: MASTER_SPREADSHEET_ID,
-              gid: MASTER_SHEET_GID,
               tournamentName: name,
               user: currentSession
             })
@@ -919,53 +1110,6 @@
 
       renderTournamentOptions(name);
       closeTournamentAddModal();
-    }
-
-    function buildDefaultRoster(fiscalYear, category) {
-      const key = `${fiscalYear}:${category}`;
-      const baseList = DEFAULT_PLAYERS_BY_YEAR_CAT[key] || getEnrolledPlayersMaster();
-      const slotPosList = FORMATION_TEMPLATES[currentSystem].flat();
-      const normalizedCat = normalizeStageLabel(category, 'U-14');
-
-      return baseList.map((p, idx) => {
-        let group = 'out-match';
-        let assignedPos = p.pos;
-        if (idx < 11) {
-          group = 'starter';
-          assignedPos = slotPosList[idx] || p.pos;
-        } else if (idx < 15) {
-          group = 'bench';
-          assignedPos = 'SUB';
-        }
-        return {
-          playerId: p.playerId,
-          playerGrade: normalizeStageLabel(p.grade, normalizedCat),
-          defaultTeam: normalizedCat,
-          number: p.number,
-          name: p.name,
-          pos: assignedPos,
-          group,
-          active: p.active !== false
-        };
-      });
-    }
-
-    function autoPopulateRosterFromMaster() {
-      if (!isAdminEditable) return;
-      const fy = document.getElementById('fiscal-year-select').value;
-      const cat = document.getElementById('team-category-select').value;
-      rosterPlayers = buildDefaultRoster(fy, cat);
-      swapSourceIndex = null;
-      renderAllRosterViews();
-    }
-
-    function onFiscalYearOrCategoryChange() {
-      if (!isAdminEditable) return;
-      const fy = document.getElementById('fiscal-year-select').value;
-      const cat = document.getElementById('team-category-select').value;
-      rosterPlayers = buildDefaultRoster(fy, cat);
-      swapSourceIndex = null;
-      renderAllRosterViews();
     }
 
     function onFormationChange(newSystem) {
@@ -1064,7 +1208,7 @@
       if (!rosterPlayers || rosterPlayers.length === 0) {
         const emptyP = document.createElement('p');
         emptyP.className = 'text-xs text-slate-400 text-center py-6';
-        emptyP.textContent = '対象となるメンバーがいません。「名簿読込」を実行してください。';
+        emptyP.textContent = '対象となるメンバーがいません。「選手一覧から再読込」を実行してください。';
         listEl.appendChild(emptyP);
       } else {
         rosterPlayers.forEach((p, idx) => {
@@ -1182,65 +1326,75 @@
 
     function openAllRosterModalForOutMatch() {
       if (!isAdminEditable) return;
-      enrolledPlayersCache = getEnrolledPlayersMaster();
+      const candidates = playersMasterCache.filter((p) => p.active !== false);
       const container = document.getElementById('all-roster-candidate-list');
       container.innerHTML = '';
 
-      enrolledPlayersCache.forEach((ep, epIdx) => {
-        const existing = rosterPlayers.find((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
-        const currentGroupLabel = existing
-          ? existing.group === 'starter'
-            ? '現在: スタメン'
-            : existing.group === 'bench'
-            ? '現在: ベンチ'
-            : '現在: メンバー外'
-          : '未割当';
-        const stageLabel = normalizeStageLabel(ep.grade || ep.defaultTeam, 'U-14');
+      if (candidates.length === 0) {
+        const emptyP = document.createElement('p');
+        emptyP.className = 'text-xs text-slate-400 text-center py-4';
+        emptyP.textContent = '選手一覧データがありません。スプレッドシートの「選手一覧」タブを確認してください。';
+        container.appendChild(emptyP);
+      } else {
+        candidates.forEach((ep, epIdx) => {
+          const existing = rosterPlayers.find(
+            (r) => (ep.playerId && r.playerId === ep.playerId) || (r.name === ep.name && String(r.number) === String(ep.number))
+          );
+          const currentGroupLabel = existing
+            ? existing.group === 'starter'
+              ? '現在: スタメン'
+              : existing.group === 'bench'
+              ? '現在: ベンチ'
+              : '現在: メンバー外'
+            : '未割当';
 
-        const rowDiv = document.createElement('div');
-        rowDiv.className = 'bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2';
+          const metaParts = [ep.grade, ep.defaultTeam, ep.pos].filter(Boolean);
 
-        const infoDiv = document.createElement('div');
-        infoDiv.className = 'min-w-0';
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2';
 
-        const numSpan = document.createElement('span');
-        numSpan.className = 'text-xs font-mono text-lucero-gold font-bold';
-        numSpan.textContent = `#${ep.number}`;
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'min-w-0';
 
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'text-sm font-bold text-slate-100 ml-1.5';
-        nameSpan.textContent = ep.name;
+          const numSpan = document.createElement('span');
+          numSpan.className = 'text-xs font-mono text-lucero-gold font-bold';
+          numSpan.textContent = `#${ep.number}`;
 
-        const metaSpan = document.createElement('span');
-        metaSpan.className = 'text-[11px] text-slate-400 ml-2';
-        metaSpan.textContent = `${stageLabel} / ${ep.pos || ''}`;
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'text-sm font-bold text-slate-100 ml-1.5';
+          nameSpan.textContent = ep.name;
 
-        infoDiv.appendChild(numSpan);
-        infoDiv.appendChild(nameSpan);
-        infoDiv.appendChild(metaSpan);
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'text-[11px] text-slate-400 ml-2';
+          metaSpan.textContent = metaParts.join(' / ');
 
-        const rightDiv = document.createElement('div');
-        rightDiv.className = 'flex items-center gap-2 shrink-0 ml-auto';
+          infoDiv.appendChild(numSpan);
+          infoDiv.appendChild(nameSpan);
+          infoDiv.appendChild(metaSpan);
 
-        const statusSpan = document.createElement('span');
-        statusSpan.className = 'text-[11px] text-slate-400';
-        statusSpan.textContent = currentGroupLabel;
+          const rightDiv = document.createElement('div');
+          rightDiv.className = 'flex items-center gap-2 shrink-0 ml-auto';
 
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30';
-        addBtn.textContent = '追加';
-        addBtn.addEventListener('click', () => {
-          assignEnrolledPlayerToOutMatchByIndex(epIdx);
+          const statusSpan = document.createElement('span');
+          statusSpan.className = 'text-[11px] text-slate-400';
+          statusSpan.textContent = currentGroupLabel;
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-400/30';
+          addBtn.textContent = '追加';
+          addBtn.addEventListener('click', () => {
+            assignMasterPlayerToOutMatch(ep, epIdx);
+          });
+
+          rightDiv.appendChild(statusSpan);
+          rightDiv.appendChild(addBtn);
+
+          rowDiv.appendChild(infoDiv);
+          rowDiv.appendChild(rightDiv);
+          container.appendChild(rowDiv);
         });
-
-        rightDiv.appendChild(statusSpan);
-        rightDiv.appendChild(addBtn);
-
-        rowDiv.appendChild(infoDiv);
-        rowDiv.appendChild(rightDiv);
-        container.appendChild(rowDiv);
-      });
+      }
 
       const modal = document.getElementById('all-roster-modal');
       modal.classList.remove('hidden');
@@ -1253,21 +1407,20 @@
       modal.classList.add('hidden');
     }
 
-    function assignEnrolledPlayerToOutMatchByIndex(epIdx) {
-      if (!isAdminEditable) return;
-      const ep = enrolledPlayersCache[epIdx];
-      if (!ep) return;
-      const cat = normalizeStageLabel(document.getElementById('team-category-select').value, 'U-14');
-      const stageLabel = normalizeStageLabel(ep.grade || ep.defaultTeam, cat);
+    function assignMasterPlayerToOutMatch(ep, epIdx) {
+      if (!isAdminEditable || !ep) return;
 
-      const idx = rosterPlayers.findIndex((r) => r.playerId === ep.playerId || (r.name === ep.name && String(r.number) === String(ep.number)));
+      const idx = rosterPlayers.findIndex(
+        (r) => (ep.playerId && r.playerId === ep.playerId) || (r.name === ep.name && String(r.number) === String(ep.number))
+      );
+
       if (idx >= 0) {
         rosterPlayers[idx].group = 'out-match';
       } else {
         rosterPlayers.push({
           playerId: ep.playerId || `P-${Date.now()}-${epIdx}`,
-          playerGrade: stageLabel,
-          defaultTeam: normalizeStageLabel(ep.defaultTeam, cat),
+          playerGrade: ep.grade || '',
+          defaultTeam: ep.defaultTeam || '',
           number: ep.number,
           name: ep.name,
           pos: ep.pos || 'MF',
@@ -1297,7 +1450,7 @@
       if (outMatchList.length === 0) {
         const emptyP = document.createElement('p');
         emptyP.className = 'text-xs text-slate-400 text-center py-4';
-        emptyP.textContent = 'メンバー外（帯同）の選手がいません。先に「+ 在籍選手から追加」からメンバー外へ追加してください。';
+        emptyP.textContent = 'メンバー外（帯同）の選手がいません。先に「+ 選手一覧から追加」からメンバー外へ追加してください。';
         container.appendChild(emptyP);
       } else {
         outMatchList.forEach(({ p, idx }) => {
@@ -1388,7 +1541,7 @@
 
       const templateRows = FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3'];
       const starters = rosterPlayers.filter((p) => p.group === 'starter');
-      const fallbackCategory = normalizeStageLabel(document.getElementById('team-category-select')?.value, 'U-14');
+      const fallbackCategory = document.getElementById('team-category-select')?.value || '';
       let starterCursor = 0;
 
       templateRows.forEach((rowPositions) => {
@@ -1405,7 +1558,7 @@
             const globalIdx = rosterPlayers.indexOf(p);
             const isSwapSelected = swapSourceIndex === globalIdx;
             const displayPos = p.pos || slotPos;
-            const stageLabel = normalizeStageLabel(p.playerGrade || p.defaultTeam, fallbackCategory);
+            const subLabel = p.grade || p.defaultTeam || fallbackCategory;
 
             slotEl.addEventListener('click', () => handleRosterClick(globalIdx));
             slotEl.className = `flex-1 basis-0 max-w-[92px] sm:max-w-[132px] min-w-0 h-[56px] sm:h-[76px] rounded-lg sm:rounded-xl px-1 py-1 sm:px-2.5 sm:py-1.5 bg-[#1c253b]/95 border ${
@@ -1424,7 +1577,7 @@
 
             const bottomLine = document.createElement('div');
             bottomLine.className = 'text-[9px] sm:text-[11px] font-bold text-lucero-gold leading-none truncate w-full';
-            bottomLine.textContent = stageLabel;
+            bottomLine.textContent = subLabel;
 
             slotEl.appendChild(topLine);
             slotEl.appendChild(nameLine);
@@ -1765,7 +1918,9 @@
       document.getElementById('prep-status-select').value = prep.status || 'draft';
       document.getElementById('match-date-input').value = prep.matchDate || '';
       renderTournamentOptions(prep.tournamentName || '');
-      document.getElementById('team-category-select').value = prep.teamCategory || 'U-14';
+
+      const catVal = prep.teamCategory || 'U14';
+      document.getElementById('team-category-select').value = catVal;
       document.getElementById('opponent-input').value = prep.opponent || '';
       document.getElementById('venue-input').value = prep.venue || '';
       document.getElementById('match-duration-select').value = String(prep.halfDuration || 30);
@@ -1773,16 +1928,15 @@
       currentSystem = prep.system || '4-3-3';
       document.getElementById('formation-select').value = currentSystem;
 
-      const fallbackCat = normalizeStageLabel(prep.teamCategory, 'U-14');
       if (Array.isArray(prep.lineupJson) && prep.lineupJson.length > 0) {
         rosterPlayers = prep.lineupJson.map((p) => ({
           ...p,
-          playerGrade: normalizeStageLabel(p.playerGrade || p.defaultTeam, fallbackCat),
-          defaultTeam: normalizeStageLabel(p.defaultTeam, fallbackCat),
+          grade: normalizeGradeCode(p.grade || p.playerGrade || ''),
+          defaultTeam: normalizeDefaultTeamCode(p.defaultTeam || ''),
           group: p.group === 'out-list' ? 'out-match' : p.group
         }));
       } else {
-        rosterPlayers = buildDefaultRoster(prep.fiscalYear || '2026', prep.teamCategory || 'U-14');
+        rosterPlayers = buildRosterFromCategory(catVal);
       }
       swapSourceIndex = null;
       renderAllRosterViews();
@@ -2073,11 +2227,6 @@
       const cachedTournaments = getCachedTournamentMaster();
       renderTournamentOptions(cachedTournaments[0] || '');
 
-      const fy = document.getElementById('fiscal-year-select').value;
-      const cat = document.getElementById('team-category-select').value;
-      rosterPlayers = buildDefaultRoster(fy, cat);
-      renderAllRosterViews();
-
       addAnalysisRow('key-player-rows', '要注意選手名・特徴など...');
       addAnalysisRow('weak-point-rows', '相手の弱点・突くべきスペースなど...');
       addScheduleRow('09:00', '会場到着');
@@ -2085,7 +2234,10 @@
 
       refreshPrepDropdowns();
 
-      await syncTournamentMasterFromSheet(false);
+      await Promise.all([
+        syncTournamentMasterFromSheet(false),
+        syncPlayersMasterFromSheet(true)
+      ]);
 
       const params = new URLSearchParams(window.location.search);
       const queryPrepId = params.get('prepId');
@@ -2093,6 +2245,10 @@
         document.getElementById('prep-mode').value = 'edit';
         handlePrepModeChange();
         loadPrepById(queryPrepId);
+      } else {
+        const cat = document.getElementById('team-category-select').value;
+        rosterPlayers = buildRosterFromCategory(cat);
+        renderAllRosterViews();
       }
     });
   </script>
