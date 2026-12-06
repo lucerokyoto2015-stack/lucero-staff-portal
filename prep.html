@@ -217,7 +217,7 @@
             <h2 class="text-base font-bold text-lucero-gold">2. メンバー編成 & フォーメーション配置</h2>
             <span id="roster-sync-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-lucero-dark border border-lucero-border text-slate-300">選手一覧 読込中...</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">※A/B/Cは defaultTeam、U15/U14/U13は grade から自動抽出します。選手をタップすると位置入替・グループ移動ができます。</p>
+          <p class="text-xs text-slate-400 mt-0.5">選手をタップすると位置入替・グループ移動ができます。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openBulkJerseyModal()" class="admin-only-btn px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 text-xs font-bold hover:bg-amber-500/30 transition">
@@ -637,6 +637,16 @@
       return true;
     }
 
+    function sanitizeDisplayName(rawName) {
+      const s = String(rawName || '').trim();
+      if (!s) return 'スタッフ';
+      // 「氏名（user@example.com）」や「氏名 (user@example.com)」形式の括弧内メール表記を除去
+      const withoutEmailParen = s.replace(/\s*[（(][^）)]*@[^）)]*[）)]\s*$/, '').trim();
+      if (withoutEmailParen) return withoutEmailParen;
+      if (s.includes('@')) return s.split('@')[0];
+      return s;
+    }
+
     function initSessionAndPermissions() {
       const user = typeof getLoginUser === 'function' ? getLoginUser() : null;
 
@@ -649,9 +659,11 @@
         return false;
       }
 
+      const displayName = sanitizeDisplayName(user.name);
+
       currentSession = {
         userId: user.id || 'UNKNOWN',
-        name: user.name || 'スタッフ',
+        name: displayName,
         role: user.role || 'staff',
         rawRole: user.rawRole || ''
       };
@@ -666,7 +678,7 @@
       const bannerText = document.getElementById('permission-banner-text');
       const rootEl = document.getElementById('prep-root');
 
-      nameEl.textContent = `${currentSession.name} (${currentSession.userId})`;
+      nameEl.textContent = currentSession.name;
 
       if (isAdminEditable) {
         roleEl.textContent = currentSession.rawRole || '管理者';
@@ -1535,13 +1547,18 @@
       renderSidePlayerLists();
     }
 
+    function formatGradeDefaultTeamLabel(player) {
+      const g = normalizeGradeCode(player?.grade || player?.playerGrade || '');
+      const t = normalizeDefaultTeamCode(player?.defaultTeam || '');
+      return [g, t].filter(Boolean).join(' / ');
+    }
+
     function renderPitchBoard() {
       const container = document.getElementById('formation-slots-container');
       container.innerHTML = '';
 
       const templateRows = FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3'];
       const starters = rosterPlayers.filter((p) => p.group === 'starter');
-      const fallbackCategory = document.getElementById('team-category-select')?.value || '';
       let starterCursor = 0;
 
       templateRows.forEach((rowPositions) => {
@@ -1558,7 +1575,7 @@
             const globalIdx = rosterPlayers.indexOf(p);
             const isSwapSelected = swapSourceIndex === globalIdx;
             const displayPos = p.pos || slotPos;
-            const subLabel = p.grade || p.defaultTeam || fallbackCategory;
+            const subLabel = formatGradeDefaultTeamLabel(p);
 
             slotEl.addEventListener('click', () => handleRosterClick(globalIdx));
             slotEl.className = `flex-1 basis-0 max-w-[92px] sm:max-w-[132px] min-w-0 h-[56px] sm:h-[76px] rounded-lg sm:rounded-xl px-1 py-1 sm:px-2.5 sm:py-1.5 bg-[#1c253b]/95 border ${
