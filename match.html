@@ -82,9 +82,10 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-3 text-xs text-amber-200/85 shrink-0 whitespace-nowrap">
+        <div class="flex items-center gap-3 text-xs text-amber-200/85 shrink-0 whitespace-nowrap flex-wrap">
           <span>prepId: <strong id="active-prep-id" class="font-mono text-lucero-gold">-</strong></span>
           <span>prep状態: <span id="active-prep-status" class="px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40">-</span></span>
+          <span id="live-sync-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-lucero-dark border border-lucero-gold/30 text-amber-200/80">LIVE待機</span>
           <span id="save-status-text" class="font-mono text-lucero-gold">未保存</span>
         </div>
       </div>
@@ -203,7 +204,7 @@
             ⏱ 延長戦（分数設定）
           </button>
           <button type="button" onclick="openPenaltyShootoutPanel()" class="px-4 py-2.5 rounded-xl bg-lucero-dark border-2 border-lucero-gold text-lucero-gold text-xs sm:text-sm font-extrabold hover:bg-lucero-gold/15 transition">
-            🥅 PK戦（先攻・後攻）
+            ⚽ PK戦（先攻・後攻）
           </button>
         </div>
       </div>
@@ -783,7 +784,6 @@
       ]
     };
 
-    /* 2枚目修正: （11人制）等の括弧表記を削除 */
     const SYSTEM_DISPLAY_NAMES = {
       '4-3-3': '4-3-3',
       '4-2-3-1': '4-2-3-1',
@@ -849,7 +849,10 @@
     let clockRunning = false;
     let elapsedSeconds = 0;
 
-    /* 1枚目修正: ISO文字列から時間表示（T15:00:00.000Z等）を除去し日付のみ整形 */
+    /* ライブ速報リアルタイム送信管理 */
+    let liveSyncIntervalId = null;
+    let isLiveSyncing = false;
+
     function formatMatchDateOnly(rawDate) {
       const s = String(rawDate || '').trim();
       if (!s) return '日付未定';
@@ -886,6 +889,119 @@
         return GAS_URL.trim();
       }
       return '';
+    }
+
+    function updateLiveSyncBadge(text, isError = false) {
+      const el = document.getElementById('live-sync-badge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isError
+        ? 'font-mono text-[11px] px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-300'
+        : 'font-mono text-[11px] px-2 py-0.5 rounded bg-lucero-dark border border-lucero-gold/35 text-amber-200/90';
+    }
+
+    /**
+     * 現在の試合状態・経過時間・スコア・イベント・出場時間を GAS (saveLiveMatch) へ送信
+     */
+    async function syncLiveFeed(isFinal = false) {
+      const apiUrl = getMatchApiUrl();
+      if (!apiUrl || !activePrepData) return;
+      if (isLiveSyncing && !isFinal) return;
+
+      isLiveSyncing = true;
+      try {
+        const scores = getScoresState();
+        const livePlayers = matchPlayers.map((p) => ({
+          ...p,
+          playedMinutes: computePlayerLiveMinutes(p)
+        }));
+
+        const matchId = activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : `MATCH-${Date.now()}`;
+        const liveData = {
+          matchId,
+          prepId: activePrepData?.prepId || '',
+          fiscalYear: activePrepData?.fiscalYear || '2026',
+          tournamentName: activePrepData?.tournamentName || '',
+          teamCategory: activePrepData?.teamCategory || '',
+          matchDate: formatMatchDateOnly(activePrepData?.matchDate || ''),
+          opponent: activePrepData?.opponent || '',
+          venue: activePrepData?.venue || '',
+          halfDuration: getHalfSettingMinutes(),
+          system: currentSystem,
+          flowStage,
+          addedTimeH1,
+          addedTimeH2,
+          etHalfMinutes,
+          pkOrder,
+          pkAttempts,
+          elapsedSeconds,
+          currentMinute: getCurrentElapsedMinutesFloat(),
+          tiebreakerChoice,
+          scoreFor: scores.totalLucero,
+          scoreAgainst: scores.totalOpp,
+          scores,
+          players: livePlayers,
+          substitutions,
+          events: matchEvents,
+          updatedById: currentSession?.userId || 'UNKNOWN',
+          updatedByName: currentSession?.name || '不明',
+          updatedAt: new Date().toISOString()
+        };
+
+        // ローカル保存も並行更新（リロードや画面切替時のフォールバック用）
+        const list = getAllMatchRecords();
+        const idx = list.findIndex((m) => m.matchId === liveData.matchId);
+        if (idx >= 0) {
+          list[idx] = liveData;
+        } else {
+          list.unshift(liveData);
+        }
+        saveAllMatchRecords(list);
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveLiveMatch',
+            finalize: Boolean(isFinal),
+            user: currentSession,
+            ...liveData,
+            data: liveData
+          })
+        });
+
+        if (res.ok) {
+          const t = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          updateLiveSyncBadge(`LIVE送信済 ${t}`);
+        } else {
+          updateLiveSyncBadge(`LIVE送信エラー (${res.status})`, true);
+        }
+      } catch (err) {
+        console.warn('syncLiveFeed failed:', err);
+        updateLiveSyncBadge('LIVE送信失敗', true);
+      } finally {
+        isLiveSyncing = false;
+      }
+    }
+
+    function startLivePollingSync() {
+      if (liveSyncIntervalId !== null) {
+        clearInterval(liveSyncIntervalId);
+        liveSyncIntervalId = null;
+      }
+      liveSyncIntervalId = window.setInterval(() => {
+        const activeStages = ['1ST', '2ND', 'ET_1', 'ET_2', 'PK'];
+        if (clockRunning || activeStages.includes(flowStage)) {
+          syncLiveFeed(false);
+        }
+      }, 10000);
+    }
+
+    function stopLivePollingSync() {
+      if (liveSyncIntervalId !== null) {
+        clearInterval(liveSyncIntervalId);
+        liveSyncIntervalId = null;
+      }
     }
 
     function sanitizeDisplayName(rawName) {
@@ -978,6 +1094,7 @@
         elapsedSeconds += 1;
         updateClockDisplay();
       }, 1000);
+      startLivePollingSync();
     }
 
     function stopClockTimer() {
@@ -1115,6 +1232,7 @@
         flowStage = 'HT';
         syncFlowUi();
         renderAllMatchViews();
+        syncLiveFeed(false);
         return;
       }
 
@@ -1127,8 +1245,11 @@
           document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
           document.getElementById('tiebreaker-message').textContent =
             `後半終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。引き分け・延長・PKを選択してください。`;
+          syncLiveFeed(false);
         } else {
           flowStage = 'FT';
+          stopLivePollingSync();
+          syncLiveFeed(true);
         }
         syncFlowUi();
         renderAllMatchViews();
@@ -1142,6 +1263,7 @@
         flowStage = '1ST';
         startClockTimer();
         syncFlowUi();
+        syncLiveFeed(false);
         return;
       }
 
@@ -1154,6 +1276,7 @@
         flowStage = '2ND';
         startClockTimer();
         syncFlowUi();
+        syncLiveFeed(false);
         return;
       }
 
@@ -1169,6 +1292,7 @@
         document.getElementById('btn-et-next-step').textContent = '延長後半を終了';
         syncFlowUi();
         updateClockDisplay();
+        syncLiveFeed(false);
         return;
       }
 
@@ -1180,8 +1304,11 @@
           document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
           document.getElementById('tiebreaker-message').textContent =
             `延長戦終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。PK戦または引き分けを選択してください。`;
+          syncLiveFeed(false);
         } else {
           flowStage = 'FT';
+          stopLivePollingSync();
+          syncLiveFeed(true);
         }
         syncFlowUi();
       }
@@ -1191,10 +1318,12 @@
       if (!isAdminEditable) return;
       tiebreakerChoice = 'DRAW';
       flowStage = 'FT';
+      stopLivePollingSync();
       document.getElementById('tiebreaker-selected-badge').textContent = '選択中: 引き分け終了';
       document.getElementById('penalty-shootout-panel').classList.add('hidden');
       recalculateScoresAndCheckDraw();
       syncFlowUi();
+      syncLiveFeed(true);
     }
 
     function openExtraTimeSetupModal() {
@@ -1227,6 +1356,7 @@
       recalculateScoresAndCheckDraw();
       syncFlowUi();
       updateClockDisplay();
+      syncLiveFeed(false);
     }
 
     function advanceExtraTimeStage() {
@@ -1237,14 +1367,18 @@
         document.getElementById('btn-et-next-step').textContent = '延長後半を終了';
         syncFlowUi();
         updateClockDisplay();
+        syncLiveFeed(false);
       } else if (flowStage === 'ET_2') {
         stopClockTimer();
         const s = getScoresState();
         if (s.totalLucero === s.totalOpp) {
           flowStage = 'TIE_DEC';
           document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
+          syncLiveFeed(false);
         } else {
           flowStage = 'FT';
+          stopLivePollingSync();
+          syncLiveFeed(true);
         }
         syncFlowUi();
       }
@@ -1261,12 +1395,14 @@
       renderPkAttempts();
       recalculateScoresAndCheckDraw();
       syncFlowUi();
+      syncLiveFeed(false);
     }
 
     function setPkOrder(order) {
       if (!isAdminEditable) return;
       pkOrder = order;
       updatePkOrderUi();
+      syncLiveFeed(false);
     }
 
     function updatePkOrderUi() {
@@ -1300,6 +1436,7 @@
       syncPkScoresFromAttempts();
       renderPkAttempts();
       recalculateScoresAndCheckDraw();
+      syncLiveFeed(false);
     }
 
     function undoLastPkAttempt() {
@@ -1308,6 +1445,7 @@
       syncPkScoresFromAttempts();
       renderPkAttempts();
       recalculateScoresAndCheckDraw();
+      syncLiveFeed(false);
     }
 
     function renderPkAttempts() {
@@ -1331,7 +1469,9 @@
     function finishPenaltyShootout() {
       if (!isAdminEditable) return;
       flowStage = 'FT';
+      stopLivePollingSync();
       syncFlowUi();
+      syncLiveFeed(true);
     }
 
     function getAllPreps() {
@@ -1411,7 +1551,6 @@
       }
     }
 
-    /* 1枚目修正: 日付後ろの T15:00:00.000Z 等を削除 */
     function populatePrepSelect(selectedPrepId = '') {
       const select = document.getElementById('prep-source-select');
       const list = getAllPreps();
@@ -1432,6 +1571,7 @@
       if (!found) return;
 
       stopClockTimer();
+      stopLivePollingSync();
       elapsedSeconds = 0;
       addedTimeH1 = 0;
       addedTimeH2 = 0;
@@ -1528,6 +1668,10 @@
       updateClockDisplay();
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
+      syncLiveFeed(flowStage === 'FT');
+      if (['1ST', '2ND', 'ET_1', 'ET_2', 'PK'].includes(flowStage)) {
+        startLivePollingSync();
+      }
     }
 
     function getSystemLabel(code) {
@@ -1590,6 +1734,7 @@
       applyPositionsFromCurrentSystem();
       selectedPlayerIndex = null;
       renderAllMatchViews();
+      syncLiveFeed(false);
     }
 
     function clearTapSelection() {
@@ -1684,6 +1829,7 @@
         swapPitchPositions(selectedPlayerIndex, idx);
         selectedPlayerIndex = null;
         renderAllMatchViews();
+        syncLiveFeed(false);
         return;
       }
 
@@ -1751,6 +1897,7 @@
 
       cancelSubModal();
       renderAllMatchViews();
+      syncLiveFeed(false);
     }
 
     function expelPlayerAtMinute(player, expulsionMinute) {
@@ -1937,6 +2084,7 @@
       closeGoalModal();
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
+      syncLiveFeed(false);
     }
 
     function openCardModal() {
@@ -2030,6 +2178,7 @@
 
       closeCardModal();
       renderAllMatchViews();
+      syncLiveFeed(false);
     }
 
     function addConcededGoal() {
@@ -2055,6 +2204,7 @@
 
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
+      syncLiveFeed(false);
     }
 
     function removeMatchEvent(eventId) {
@@ -2094,6 +2244,7 @@
       matchEvents.splice(idx, 1);
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
+      syncLiveFeed(false);
     }
 
     function formatSubLabel(p) {
@@ -2365,6 +2516,8 @@
         return;
       }
 
+      stopLivePollingSync();
+
       const scores = getScoresState();
       const nowIso = new Date().toISOString();
       const finalizedPlayers = matchPlayers.map((p) => ({
@@ -2392,6 +2545,8 @@
         elapsedSeconds,
         currentMinute: getCurrentElapsedMinutesFloat(),
         tiebreakerChoice,
+        scoreFor: scores.totalLucero,
+        scoreAgainst: scores.totalOpp,
         scores,
         players: finalizedPlayers,
         substitutions,
