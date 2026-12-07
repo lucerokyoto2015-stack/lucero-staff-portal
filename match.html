@@ -1660,6 +1660,20 @@
         matchEvents = [];
       }
 
+      // ページ更新時：進行中ステージなら経過時間を補完しつつストップウォッチを自動再開
+      const activeClockStages = ['1ST', '2ND', 'ET_1', 'ET_2'];
+      const isActiveClockStage = activeClockStages.includes(flowStage);
+
+      if (isActiveClockStage && existing && existing.updatedAt) {
+        const updatedMs = new Date(existing.updatedAt).getTime();
+        if (!Number.isNaN(updatedMs) && updatedMs > 0) {
+          const diffSec = Math.max(0, Math.floor((Date.now() - updatedMs) / 1000));
+          if (diffSec <= 3600) {
+            elapsedSeconds += diffSec;
+          }
+        }
+      }
+
       document.getElementById('extra-time-panel').classList.toggle('hidden', !(flowStage === 'ET_1' || flowStage === 'ET_2' || tiebreakerChoice === 'ET'));
       document.getElementById('penalty-shootout-panel').classList.toggle('hidden', !(flowStage === 'PK' || tiebreakerChoice === 'PK'));
       updatePkOrderUi();
@@ -1669,7 +1683,10 @@
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
       syncLiveFeed(flowStage === 'FT');
-      if (['1ST', '2ND', 'ET_1', 'ET_2', 'PK'].includes(flowStage)) {
+
+      if (isActiveClockStage) {
+        startClockTimer();
+      } else if (flowStage === 'PK') {
         startLivePollingSync();
       }
     }
