@@ -69,7 +69,7 @@
 
   <main id="match-root" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5 sm:space-y-6">
 
-    <!-- 前日準備データ読込＆試合概要 -->
+    <!-- 前日準備データ読込＆試合概要＆複数人引き継ぎバー -->
     <section class="bg-lucero-card p-3.5 sm:p-5 rounded-xl border border-lucero-gold/50 space-y-3 sm:space-y-4 shadow">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-lucero-gold/30 pb-3">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-wrap min-w-0">
@@ -87,6 +87,36 @@
           <span>prep状態: <span id="active-prep-status" class="px-2 py-0.5 rounded text-[11px] font-bold bg-lucero-gold/20 text-lucero-gold border border-lucero-gold/40">-</span></span>
           <span id="live-sync-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-lucero-dark border border-lucero-gold/30 text-amber-200/80">LIVE待機</span>
           <span id="save-status-text" class="font-mono text-lucero-gold">未保存</span>
+        </div>
+      </div>
+
+      <!-- 複数人リアルタイム共有・操作引き継ぎバー -->
+      <div class="bg-lucero-dark/90 border border-lucero-gold/40 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span id="control-mode-badge" class="px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">
+            操作担当中
+          </span>
+          <span class="text-slate-300">
+            現在の担当: <strong id="current-operator-label" class="text-lucero-goldBright">-</strong>
+          </span>
+          <span class="text-slate-400 font-mono text-[11px]">
+            最終更新: <span id="last-remote-update-label">-</span>
+          </span>
+          <span id="conflict-alert-pill" class="hidden px-2 py-0.5 rounded font-bold text-[11px] bg-amber-500/25 text-amber-200 border border-amber-400/60">
+            ⚠ 別端末の新しい更新あり
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-pull-latest" onclick="pullLatestLiveState(true)" class="px-3 py-1.5 rounded-lg bg-lucero-accent border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15 transition">
+            ↓ 最新状態を取得
+          </button>
+          <button type="button" id="btn-take-control" onclick="takeOverMatchControl()" class="hidden px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-extrabold shadow hover:opacity-95 transition">
+            ✋ 操作を引き継ぐ
+          </button>
+          <button type="button" id="btn-release-control" onclick="releaseMatchControl()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-500 text-xs font-bold text-slate-200 hover:border-lucero-gold transition">
+            👁 閲覧へ切替
+          </button>
         </div>
       </div>
 
@@ -446,6 +476,40 @@
     </div>
 
   </main>
+
+  <!-- 競合検知・最新データ取得確認モーダル -->
+  <div id="conflict-resolve-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border-2 border-amber-400 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="border-b border-amber-400/30 pb-2.5">
+        <div class="text-[11px] font-mono font-bold text-amber-300">SYNC CONFLICT DETECTED / 更新競合通知</div>
+        <h3 class="text-base sm:text-lg font-extrabold text-amber-200">別の担当者による新しい記録があります</h3>
+      </div>
+
+      <div class="bg-lucero-dark/80 border border-amber-400/35 rounded-xl p-3.5 space-y-2 text-xs sm:text-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">最新の更新者</span>
+          <span id="conflict-remote-actor" class="font-bold text-lucero-goldBright">-</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">最新の更新時刻</span>
+          <span id="conflict-remote-time" class="font-mono font-bold text-amber-300">-</span>
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        古い状態のまま保存すると最新の記録を上書きしてしまうおそれがあります。最新データを読み込んでから操作・保存することをおすすめします。
+      </p>
+
+      <div class="flex flex-wrap justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeConflictModal()" class="px-4 py-2 rounded-xl bg-slate-700 text-xs sm:text-sm font-bold text-slate-200 hover:bg-slate-600 transition">
+          閉じる
+        </button>
+        <button type="button" onclick="acceptRemoteConflictAndSync()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+          最新データを読み込む
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- 設定時間より短い場合の確認ポップアップ -->
   <div id="short-time-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
@@ -834,6 +898,13 @@
 
     let currentSession = null;
     let isAdminEditable = false;
+    let hasControlRight = true;
+    let currentOperatorName = '';
+    let currentOperatorId = '';
+    let lastKnownRemoteUpdatedAt = '';
+    let pendingConflictMatch = null;
+    let pendingConflictCallback = null;
+
     let activePrepData = null;
     let currentSystem = '4-3-3';
 
@@ -849,9 +920,10 @@
     let clockRunning = false;
     let elapsedSeconds = 0;
 
-    /* ライブ速報リアルタイム送信管理 */
     let liveSyncIntervalId = null;
+    let liveFollowIntervalId = null;
     let isLiveSyncing = false;
+    let isPullingRemote = false;
 
     function formatMatchDateOnly(rawDate) {
       const s = String(rawDate || '').trim();
@@ -891,6 +963,48 @@
       return '';
     }
 
+    function canEditMatch() {
+      return Boolean(isAdminEditable && hasControlRight);
+    }
+
+    function updateControlBarUi() {
+      const badge = document.getElementById('control-mode-badge');
+      const opLabel = document.getElementById('current-operator-label');
+      const updLabel = document.getElementById('last-remote-update-label');
+      const takeBtn = document.getElementById('btn-take-control');
+      const releaseBtn = document.getElementById('btn-release-control');
+
+      opLabel.textContent = currentOperatorName || (currentSession?.name || '未設定');
+
+      if (lastKnownRemoteUpdatedAt) {
+        const d = new Date(lastKnownRemoteUpdatedAt);
+        updLabel.textContent = Number.isNaN(d.getTime())
+          ? String(lastKnownRemoteUpdatedAt)
+          : d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } else {
+        updLabel.textContent = '-';
+      }
+
+      if (hasControlRight) {
+        badge.textContent = '操作担当中';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+        takeBtn.classList.add('hidden');
+        releaseBtn.classList.remove('hidden');
+      } else {
+        badge.textContent = '閲覧・リアルタイム追従中';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-sky-500/20 text-sky-300 border border-sky-400/50';
+        takeBtn.classList.remove('hidden');
+        releaseBtn.classList.add('hidden');
+      }
+
+      const flowBtn = document.getElementById('btn-single-flow');
+      if (flowBtn && !hasControlRight) {
+        flowBtn.disabled = true;
+      } else if (flowBtn) {
+        syncFlowUi();
+      }
+    }
+
     function updateLiveSyncBadge(text, isError = false) {
       const el = document.getElementById('live-sync-badge');
       if (!el) return;
@@ -898,6 +1012,283 @@
       el.className = isError
         ? 'font-mono text-[11px] px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-300'
         : 'font-mono text-[11px] px-2 py-0.5 rounded bg-lucero-dark border border-lucero-gold/35 text-amber-200/90';
+    }
+
+    function extractRemoteMatchFromResponse(json, targetMatchId, targetPrepId) {
+      if (!json) return null;
+      const candidates = [];
+      if (json.match && typeof json.match === 'object') candidates.push(json.match);
+      if (json.live && typeof json.live === 'object') candidates.push(json.live);
+      if (json.data && !Array.isArray(json.data) && typeof json.data === 'object') candidates.push(json.data);
+      const list = json.matches || json.liveMatches || (Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []));
+      if (Array.isArray(list)) {
+        list.forEach((item) => {
+          if (item && typeof item === 'object') candidates.push(item);
+        });
+      }
+
+      if (targetMatchId) {
+        const exactMatch = candidates.find((c) => String(c.matchId || '') === String(targetMatchId));
+        if (exactMatch) return exactMatch;
+      }
+      if (targetPrepId) {
+        const exactPrep = candidates.find((c) => String(c.prepId || '') === String(targetPrepId));
+        if (exactPrep) return exactPrep;
+      }
+      return candidates[0] || null;
+    }
+
+    async function fetchRemoteMatchSnapshot() {
+      const apiUrl = getMatchApiUrl();
+      if (!apiUrl || !activePrepData) return null;
+
+      const matchId = activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : '';
+      const prepId = activePrepData?.prepId || '';
+      const url = new URL(apiUrl);
+      url.searchParams.set('action', 'getLiveMatch');
+      if (matchId) url.searchParams.set('matchId', matchId);
+      if (prepId) url.searchParams.set('prepId', prepId);
+      url.searchParams.set('noCache', String(Date.now()));
+
+      const res = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return extractRemoteMatchFromResponse(json, matchId, prepId);
+    }
+
+    function applyRemoteMatchState(remote, options = {}) {
+      if (!remote || typeof remote !== 'object') return;
+      const { takeControl = false } = options;
+
+      stopClockTimer();
+      selectedPlayerIndex = null;
+
+      if (remote.system) {
+        currentSystem = normalizeSystemCode(remote.system);
+      }
+      substitutions = Array.isArray(remote.substitutions) ? remote.substitutions : [];
+      matchEvents = Array.isArray(remote.events) ? remote.events : [];
+      tiebreakerChoice = remote.tiebreakerChoice || '';
+      elapsedSeconds = Number(remote.elapsedSeconds ?? (Number(remote.currentMinute || 0) * 60)) || 0;
+      flowStage = remote.flowStage || 'PRE';
+      addedTimeH1 = Number(remote.addedTimeH1 || 0);
+      addedTimeH2 = Number(remote.addedTimeH2 || 0);
+      etHalfMinutes = Number(remote.etHalfMinutes || 5);
+      pkOrder = remote.pkOrder || 'FIRST';
+      pkAttempts = Array.isArray(remote.pkAttempts) ? remote.pkAttempts : [];
+
+      if (Array.isArray(remote.players) && remote.players.length > 0) {
+        matchPlayers = remote.players;
+      }
+
+      const sc = remote.scores || {};
+      periodScores = {
+        h1Lucero: Number(sc.h1Lucero ?? 0),
+        h1Opp: Number(sc.h1Opp ?? 0),
+        h2Lucero: Number(sc.h2Lucero ?? 0),
+        h2Opp: Number(sc.h2Opp ?? 0),
+        etLucero: Number(sc.etLucero ?? 0),
+        etOpp: Number(sc.etOpp ?? 0),
+        pkLucero: Number(sc.pkLucero ?? 0),
+        pkOpp: Number(sc.pkOpp ?? 0)
+      };
+
+      const activeClockStages = ['1ST', '2ND', 'ET_1', 'ET_2'];
+      const isActiveClockStage = activeClockStages.includes(flowStage);
+
+      if (isActiveClockStage && remote.updatedAt) {
+        const updatedMs = new Date(remote.updatedAt).getTime();
+        if (!Number.isNaN(updatedMs) && updatedMs > 0) {
+          const diffSec = Math.max(0, Math.floor((Date.now() - updatedMs) / 1000));
+          if (diffSec <= 7200) {
+            elapsedSeconds += diffSec;
+          }
+        }
+      }
+
+      lastKnownRemoteUpdatedAt = remote.updatedAt || new Date().toISOString();
+      if (takeControl) {
+        hasControlRight = true;
+        currentOperatorName = currentSession?.name || '不明';
+        currentOperatorId = currentSession?.userId || 'UNKNOWN';
+      } else {
+        currentOperatorName = remote.operatorName || remote.updatedByName || currentOperatorName || '未設定';
+        currentOperatorId = remote.operatorId || remote.updatedById || currentOperatorId || '';
+      }
+
+      document.getElementById('conflict-alert-pill').classList.add('hidden');
+      pendingConflictMatch = null;
+      pendingConflictCallback = null;
+
+      const list = getAllMatchRecords();
+      const targetMatchId = remote.matchId || (activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : '');
+      if (targetMatchId) {
+        const mergedRecord = {
+          ...remote,
+          matchId: targetMatchId,
+          prepId: remote.prepId || activePrepData?.prepId || '',
+          updatedAt: lastKnownRemoteUpdatedAt
+        };
+        const idx = list.findIndex((m) => m.matchId === targetMatchId);
+        if (idx >= 0) {
+          list[idx] = mergedRecord;
+        } else {
+          list.unshift(mergedRecord);
+        }
+        saveAllMatchRecords(list);
+      }
+
+      document.getElementById('extra-time-panel').classList.toggle('hidden', !(flowStage === 'ET_1' || flowStage === 'ET_2' || tiebreakerChoice === 'ET'));
+      document.getElementById('penalty-shootout-panel').classList.toggle('hidden', !(flowStage === 'PK' || tiebreakerChoice === 'PK'));
+      updatePkOrderUi();
+      renderPkAttempts();
+      syncFlowUi();
+      updateClockDisplay();
+      recalculateScoresAndCheckDraw();
+      renderAllMatchViews();
+      updateControlBarUi();
+
+      if (isActiveClockStage) {
+        startClockTimer();
+      }
+    }
+
+    function openConflictModal(remoteMatch, onAfterAccept = null) {
+      pendingConflictMatch = remoteMatch;
+      pendingConflictCallback = onAfterAccept;
+
+      const actorText = remoteMatch?.updatedByName || remoteMatch?.operatorName || '他のスタッフ';
+      const rawTime = remoteMatch?.updatedAt || '';
+      let timeText = '-';
+      if (rawTime) {
+        const d = new Date(rawTime);
+        timeText = Number.isNaN(d.getTime())
+          ? String(rawTime)
+          : d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      document.getElementById('conflict-remote-actor').textContent = actorText;
+      document.getElementById('conflict-remote-time').textContent = timeText;
+      document.getElementById('conflict-alert-pill').classList.remove('hidden');
+
+      const modal = document.getElementById('conflict-resolve-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConflictModal() {
+      const modal = document.getElementById('conflict-resolve-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+
+    function acceptRemoteConflictAndSync() {
+      const remote = pendingConflictMatch;
+      const cb = pendingConflictCallback;
+      closeConflictModal();
+      if (remote) {
+        applyRemoteMatchState(remote, { takeControl: false });
+      }
+      if (typeof cb === 'function') {
+        cb();
+      }
+    }
+
+    async function checkRemoteConflictBeforeAction(onProceed) {
+      try {
+        const remote = await fetchRemoteMatchSnapshot();
+        if (remote && remote.updatedAt && lastKnownRemoteUpdatedAt) {
+          const remoteMs = new Date(remote.updatedAt).getTime();
+          const localKnownMs = new Date(lastKnownRemoteUpdatedAt).getTime();
+          const remoteActor = remote.updatedById || remote.operatorId || '';
+          const isOtherActor = remoteActor && currentSession?.userId && String(remoteActor) !== String(currentSession.userId);
+
+          if (!Number.isNaN(remoteMs) && !Number.isNaN(localKnownMs) && remoteMs > localKnownMs + 1000 && isOtherActor) {
+            openConflictModal(remote, null);
+            return false;
+          }
+        }
+      } catch (e) {
+        console.warn('Conflict check skipped:', e);
+      }
+
+      if (typeof onProceed === 'function') {
+        await onProceed();
+      }
+      return true;
+    }
+
+    async function pullLatestLiveState(showToast = false) {
+      if (!activePrepData || isPullingRemote) return;
+      isPullingRemote = true;
+      try {
+        const remote = await fetchRemoteMatchSnapshot();
+        if (!remote) {
+          if (showToast) alert('GAS上に最新のライブデータが見つかりませんでした。');
+          return;
+        }
+
+        const remoteMs = remote.updatedAt ? new Date(remote.updatedAt).getTime() : 0;
+        const localMs = lastKnownRemoteUpdatedAt ? new Date(lastKnownRemoteUpdatedAt).getTime() : 0;
+
+        if (!hasControlRight || remoteMs >= localMs || showToast) {
+          applyRemoteMatchState(remote, { takeControl: false });
+          const t = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          updateLiveSyncBadge(`最新取得 ${t}`);
+          if (showToast) {
+            alert('最新の試合状況を反映しました。');
+          }
+        } else if (remoteMs > localMs + 1000) {
+          document.getElementById('conflict-alert-pill').classList.remove('hidden');
+        }
+      } catch (e) {
+        console.warn('pullLatestLiveState failed:', e);
+      } finally {
+        isPullingRemote = false;
+      }
+    }
+
+    async function takeOverMatchControl() {
+      if (!activePrepData || !currentSession) return;
+      const remote = await fetchRemoteMatchSnapshot();
+      if (remote) {
+        applyRemoteMatchState(remote, { takeControl: true });
+      } else {
+        hasControlRight = true;
+        currentOperatorName = currentSession.name;
+        currentOperatorId = currentSession.userId;
+        updateControlBarUi();
+      }
+      await syncLiveFeed(false);
+      alert(`${currentSession.name} さんが操作を引き継ぎました。`);
+    }
+
+    async function releaseMatchControl() {
+      if (!activePrepData) return;
+      await syncLiveFeed(false);
+      hasControlRight = false;
+      updateControlBarUi();
+    }
+
+    function startLiveFollowPolling() {
+      if (liveFollowIntervalId !== null) {
+        clearInterval(liveFollowIntervalId);
+        liveFollowIntervalId = null;
+      }
+      liveFollowIntervalId = window.setInterval(() => {
+        if (!activePrepData) return;
+        const activeStages = ['1ST', '2ND', 'ET_1', 'ET_2', 'PK', 'HT', 'TIE_DEC'];
+        if (!hasControlRight || activeStages.includes(flowStage)) {
+          pullLatestLiveState(false);
+        }
+      }, 6000);
+    }
+
+    function stopLiveFollowPolling() {
+      if (liveFollowIntervalId !== null) {
+        clearInterval(liveFollowIntervalId);
+        liveFollowIntervalId = null;
+      }
     }
 
     /**
@@ -916,6 +1307,7 @@
           playedMinutes: computePlayerLiveMinutes(p)
         }));
 
+        const nowIso = new Date().toISOString();
         const matchId = activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : `MATCH-${Date.now()}`;
         const liveData = {
           matchId,
@@ -943,12 +1335,20 @@
           players: livePlayers,
           substitutions,
           events: matchEvents,
+          operatorId: hasControlRight ? (currentSession?.userId || 'UNKNOWN') : (currentOperatorId || ''),
+          operatorName: hasControlRight ? (currentSession?.name || '不明') : (currentOperatorName || ''),
           updatedById: currentSession?.userId || 'UNKNOWN',
           updatedByName: currentSession?.name || '不明',
-          updatedAt: new Date().toISOString()
+          updatedAt: nowIso
         };
 
-        // ローカル保存も並行更新（リロードや画面切替時のフォールバック用）
+        lastKnownRemoteUpdatedAt = nowIso;
+        if (hasControlRight) {
+          currentOperatorId = currentSession?.userId || 'UNKNOWN';
+          currentOperatorName = currentSession?.name || '不明';
+        }
+        updateControlBarUi();
+
         const list = getAllMatchRecords();
         const idx = list.findIndex((m) => m.matchId === liveData.matchId);
         if (idx >= 0) {
@@ -990,6 +1390,7 @@
         liveSyncIntervalId = null;
       }
       liveSyncIntervalId = window.setInterval(() => {
+        if (!hasControlRight) return;
         const activeStages = ['1ST', '2ND', 'ET_1', 'ET_2', 'PK'];
         if (clockRunning || activeStages.includes(flowStage)) {
           syncLiveFeed(false);
@@ -1032,6 +1433,8 @@
       };
 
       isAdminEditable = Boolean(currentSession);
+      currentOperatorId = currentSession.userId;
+      currentOperatorName = currentSession.name;
 
       const nameEl = document.getElementById('session-user-label');
       const roleEl = document.getElementById('session-role-badge');
@@ -1095,6 +1498,7 @@
         updateClockDisplay();
       }, 1000);
       startLivePollingSync();
+      startLiveFollowPolling();
     }
 
     function stopClockTimer() {
@@ -1127,7 +1531,7 @@
       btn.textContent = cfg.btnText;
       badge.textContent = cfg.badge;
       gPhase.textContent = cfg.gPhase;
-      btn.disabled = flowStage === 'TIE_DEC' || flowStage === 'PK' || flowStage === 'FT';
+      btn.disabled = !hasControlRight || flowStage === 'TIE_DEC' || flowStage === 'PK' || flowStage === 'FT';
     }
 
     function handleHalfEndTap(target) {
@@ -1256,66 +1660,68 @@
       }
     }
 
-    function handleSingleFlowButton() {
-      if (!isAdminEditable) return;
+    async function handleSingleFlowButton() {
+      if (!canEditMatch()) return;
 
-      if (flowStage === 'PRE') {
-        flowStage = '1ST';
-        startClockTimer();
-        syncFlowUi();
-        syncLiveFeed(false);
-        return;
-      }
-
-      if (flowStage === '1ST') {
-        handleHalfEndTap('H1_END');
-        return;
-      }
-
-      if (flowStage === 'HT') {
-        flowStage = '2ND';
-        startClockTimer();
-        syncFlowUi();
-        syncLiveFeed(false);
-        return;
-      }
-
-      if (flowStage === '2ND') {
-        handleHalfEndTap('H2_END');
-        return;
-      }
-
-      if (flowStage === 'ET_1') {
-        stopClockTimer();
-        flowStage = 'ET_2';
-        startClockTimer();
-        document.getElementById('btn-et-next-step').textContent = '延長後半を終了';
-        syncFlowUi();
-        updateClockDisplay();
-        syncLiveFeed(false);
-        return;
-      }
-
-      if (flowStage === 'ET_2') {
-        stopClockTimer();
-        const s = getScoresState();
-        if (s.totalLucero === s.totalOpp) {
-          flowStage = 'TIE_DEC';
-          document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
-          document.getElementById('tiebreaker-message').textContent =
-            `延長戦終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。PK戦または引き分けを選択してください。`;
+      await checkRemoteConflictBeforeAction(() => {
+        if (flowStage === 'PRE') {
+          flowStage = '1ST';
+          startClockTimer();
+          syncFlowUi();
           syncLiveFeed(false);
-        } else {
-          flowStage = 'FT';
-          stopLivePollingSync();
-          syncLiveFeed(true);
+          return;
         }
-        syncFlowUi();
-      }
+
+        if (flowStage === '1ST') {
+          handleHalfEndTap('H1_END');
+          return;
+        }
+
+        if (flowStage === 'HT') {
+          flowStage = '2ND';
+          startClockTimer();
+          syncFlowUi();
+          syncLiveFeed(false);
+          return;
+        }
+
+        if (flowStage === '2ND') {
+          handleHalfEndTap('H2_END');
+          return;
+        }
+
+        if (flowStage === 'ET_1') {
+          stopClockTimer();
+          flowStage = 'ET_2';
+          startClockTimer();
+          document.getElementById('btn-et-next-step').textContent = '延長後半を終了';
+          syncFlowUi();
+          updateClockDisplay();
+          syncLiveFeed(false);
+          return;
+        }
+
+        if (flowStage === 'ET_2') {
+          stopClockTimer();
+          const s = getScoresState();
+          if (s.totalLucero === s.totalOpp) {
+            flowStage = 'TIE_DEC';
+            document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
+            document.getElementById('tiebreaker-message').textContent =
+              `延長戦終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。PK戦または引き分けを選択してください。`;
+            syncLiveFeed(false);
+          } else {
+            flowStage = 'FT';
+            stopLivePollingSync();
+            syncLiveFeed(true);
+          }
+          syncFlowUi();
+        }
+      });
     }
 
     function chooseDrawEnd() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       tiebreakerChoice = 'DRAW';
       flowStage = 'FT';
       stopLivePollingSync();
@@ -1327,7 +1733,7 @@
     }
 
     function openExtraTimeSetupModal() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       document.getElementById('et-half-minutes-input').value = String(etHalfMinutes);
       const modal = document.getElementById('et-setup-modal');
       modal.classList.remove('hidden');
@@ -1360,6 +1766,7 @@
     }
 
     function advanceExtraTimeStage() {
+      if (!canEditMatch()) return;
       if (flowStage === 'ET_1') {
         stopClockTimer();
         flowStage = 'ET_2';
@@ -1385,7 +1792,7 @@
     }
 
     function openPenaltyShootoutPanel() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       tiebreakerChoice = 'PK';
       flowStage = 'PK';
       stopClockTimer();
@@ -1399,7 +1806,7 @@
     }
 
     function setPkOrder(order) {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       pkOrder = order;
       updatePkOrderUi();
       syncLiveFeed(false);
@@ -1431,7 +1838,7 @@
     }
 
     function recordPkAttempt(team, scored) {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       pkAttempts.push({ team, scored });
       syncPkScoresFromAttempts();
       renderPkAttempts();
@@ -1440,7 +1847,7 @@
     }
 
     function undoLastPkAttempt() {
-      if (!isAdminEditable || pkAttempts.length === 0) return;
+      if (!canEditMatch() || pkAttempts.length === 0) return;
       pkAttempts.pop();
       syncPkScoresFromAttempts();
       renderPkAttempts();
@@ -1467,7 +1874,7 @@
     }
 
     function finishPenaltyShootout() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       flowStage = 'FT';
       stopLivePollingSync();
       syncFlowUi();
@@ -1565,13 +1972,14 @@
       });
     }
 
-    function loadPrepIntoMatch(prepId) {
+    async function loadPrepIntoMatch(prepId) {
       if (!prepId) return;
       const found = getAllPreps().find((p) => p.prepId === prepId);
       if (!found) return;
 
       stopClockTimer();
       stopLivePollingSync();
+      stopLiveFollowPolling();
       elapsedSeconds = 0;
       addedTimeH1 = 0;
       addedTimeH2 = 0;
@@ -1579,6 +1987,11 @@
       tiebreakerChoice = '';
       pkAttempts = [];
       selectedPlayerIndex = null;
+      lastKnownRemoteUpdatedAt = '';
+      pendingConflictMatch = null;
+      pendingConflictCallback = null;
+      document.getElementById('conflict-alert-pill').classList.add('hidden');
+
       periodScores = {
         h1Lucero: 0, h1Opp: 0,
         h2Lucero: 0, h2Opp: 0,
@@ -1628,23 +2041,54 @@
       });
 
       const existing = getAllMatchRecords().find((m) => m.prepId === found.prepId);
-      if (existing) {
-        if (Array.isArray(existing.players) && existing.players.length > 0) {
-          matchPlayers = existing.players;
-        }
-        currentSystem = normalizeSystemCode(existing.system || currentSystem);
-        substitutions = Array.isArray(existing.substitutions) ? existing.substitutions : [];
-        matchEvents = Array.isArray(existing.events) ? existing.events : [];
-        tiebreakerChoice = existing.tiebreakerChoice || '';
-        elapsedSeconds = Number(existing.elapsedSeconds || (Number(existing.currentMinute || 0) * 60)) || 0;
-        flowStage = existing.flowStage || 'PRE';
-        addedTimeH1 = Number(existing.addedTimeH1 || 0);
-        addedTimeH2 = Number(existing.addedTimeH2 || 0);
-        etHalfMinutes = Number(existing.etHalfMinutes || 5);
-        pkOrder = existing.pkOrder || 'FIRST';
-        pkAttempts = Array.isArray(existing.pkAttempts) ? existing.pkAttempts : [];
+      let remoteMatch = null;
+      try {
+        remoteMatch = await fetchRemoteMatchSnapshot();
+      } catch (e) {
+        console.warn('Initial remote fetch failed:', e);
+      }
 
-        const sc = existing.scores || {};
+      const existingMs = existing?.updatedAt ? new Date(existing.updatedAt).getTime() : 0;
+      const remoteMs = remoteMatch?.updatedAt ? new Date(remoteMatch.updatedAt).getTime() : 0;
+      const sourceRecord = (remoteMatch && remoteMs >= existingMs) ? remoteMatch : existing;
+
+      if (sourceRecord) {
+        if (Array.isArray(sourceRecord.players) && sourceRecord.players.length > 0) {
+          matchPlayers = sourceRecord.players;
+        }
+        currentSystem = normalizeSystemCode(sourceRecord.system || currentSystem);
+        substitutions = Array.isArray(sourceRecord.substitutions) ? sourceRecord.substitutions : [];
+        matchEvents = Array.isArray(sourceRecord.events) ? sourceRecord.events : [];
+        tiebreakerChoice = sourceRecord.tiebreakerChoice || '';
+        elapsedSeconds = Number(sourceRecord.elapsedSeconds || (Number(sourceRecord.currentMinute || 0) * 60)) || 0;
+        flowStage = sourceRecord.flowStage || 'PRE';
+        addedTimeH1 = Number(sourceRecord.addedTimeH1 || 0);
+        addedTimeH2 = Number(sourceRecord.addedTimeH2 || 0);
+        etHalfMinutes = Number(sourceRecord.etHalfMinutes || 5);
+        pkOrder = sourceRecord.pkOrder || 'FIRST';
+        pkAttempts = Array.isArray(sourceRecord.pkAttempts) ? sourceRecord.pkAttempts : [];
+        lastKnownRemoteUpdatedAt = sourceRecord.updatedAt || '';
+
+        const remoteOpId = sourceRecord.operatorId || sourceRecord.updatedById || '';
+        const remoteOpName = sourceRecord.operatorName || sourceRecord.updatedByName || '';
+        if (remoteOpId && currentSession?.userId && String(remoteOpId) !== String(currentSession.userId)) {
+          const activeStages = ['1ST', '2ND', 'ET_1', 'ET_2', 'PK'];
+          if (activeStages.includes(flowStage)) {
+            hasControlRight = false;
+            currentOperatorId = remoteOpId;
+            currentOperatorName = remoteOpName || '他のスタッフ';
+          } else {
+            hasControlRight = true;
+            currentOperatorId = currentSession.userId;
+            currentOperatorName = currentSession.name;
+          }
+        } else {
+          hasControlRight = true;
+          currentOperatorId = currentSession?.userId || 'UNKNOWN';
+          currentOperatorName = currentSession?.name || '不明';
+        }
+
+        const sc = sourceRecord.scores || {};
         periodScores = {
           h1Lucero: Number(sc.h1Lucero ?? 0),
           h1Opp: Number(sc.h1Opp ?? 0),
@@ -1658,17 +2102,19 @@
       } else {
         substitutions = [];
         matchEvents = [];
+        hasControlRight = true;
+        currentOperatorId = currentSession?.userId || 'UNKNOWN';
+        currentOperatorName = currentSession?.name || '不明';
       }
 
-      // ページ更新時：進行中ステージなら経過時間を補完しつつストップウォッチを自動再開
       const activeClockStages = ['1ST', '2ND', 'ET_1', 'ET_2'];
       const isActiveClockStage = activeClockStages.includes(flowStage);
 
-      if (isActiveClockStage && existing && existing.updatedAt) {
-        const updatedMs = new Date(existing.updatedAt).getTime();
+      if (isActiveClockStage && sourceRecord && sourceRecord.updatedAt) {
+        const updatedMs = new Date(sourceRecord.updatedAt).getTime();
         if (!Number.isNaN(updatedMs) && updatedMs > 0) {
           const diffSec = Math.max(0, Math.floor((Date.now() - updatedMs) / 1000));
-          if (diffSec <= 3600) {
+          if (diffSec <= 7200) {
             elapsedSeconds += diffSec;
           }
         }
@@ -1682,12 +2128,16 @@
       updateClockDisplay();
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
-      syncLiveFeed(flowStage === 'FT');
+      updateControlBarUi();
+
+      if (hasControlRight) {
+        syncLiveFeed(flowStage === 'FT');
+      }
 
       if (isActiveClockStage) {
         startClockTimer();
-      } else if (flowStage === 'PK') {
-        startLivePollingSync();
+      } else if (flowStage === 'PK' || !hasControlRight) {
+        startLiveFollowPolling();
       }
     }
 
@@ -1733,6 +2183,7 @@
       select.innerHTML = options
         .map((o) => `<option value="${o.value}" ${o.value === currentSystem ? 'selected' : ''}>${o.label}</option>`)
         .join('');
+      select.disabled = !canEditMatch();
     }
 
     function applyPositionsFromCurrentSystem() {
@@ -1746,7 +2197,7 @@
     }
 
     function onLiveFormationChange(newSystem) {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       currentSystem = normalizeSystemCode(newSystem);
       applyPositionsFromCurrentSystem();
       selectedPlayerIndex = null;
@@ -1804,7 +2255,7 @@
     }
 
     function handlePlayerTap(idx) {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const p = matchPlayers[idx];
       if (!p) return;
 
@@ -1878,7 +2329,7 @@
     }
 
     function confirmSubModal() {
-      if (!pendingSubPair) return;
+      if (!pendingSubPair || !canEditMatch()) return;
       const { outIdx, inIdx } = pendingSubPair;
       const outP = matchPlayers[outIdx];
       const inP = matchPlayers[inIdx];
@@ -1979,7 +2430,7 @@
     }
 
     function openGoalModal() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const scorerSel = document.getElementById('goal-scorer-select');
       const assisterSel = document.getElementById('goal-assister-select');
       scorerSel.innerHTML = '';
@@ -2037,7 +2488,7 @@
     }
 
     function submitGoalModal() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const scorerVal = document.getElementById('goal-scorer-select').value;
       const assisterVal = document.getElementById('goal-assister-select').value;
       const minute = Math.max(0, parseInt(document.getElementById('goal-minute-input').value || '0', 10) || 0);
@@ -2105,7 +2556,7 @@
     }
 
     function openCardModal() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const sel = document.getElementById('card-player-select');
       sel.innerHTML = '';
 
@@ -2146,7 +2597,7 @@
     }
 
     function submitCardModal() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const idx = Number(document.getElementById('card-player-select').value);
       const color = document.getElementById('card-color-value').value;
       const minute = Math.max(0, parseInt(document.getElementById('card-minute-input').value || '0', 10) || 0);
@@ -2199,7 +2650,7 @@
     }
 
     function addConcededGoal() {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const minute = getCurrentElapsedMinutesInt();
       if (flowStage === 'ET_1' || flowStage === 'ET_2') {
         periodScores.etOpp += 1;
@@ -2225,7 +2676,7 @@
     }
 
     function removeMatchEvent(eventId) {
-      if (!isAdminEditable) return;
+      if (!canEditMatch()) return;
       const idx = matchEvents.findIndex((e) => e.id === eventId);
       if (idx < 0) return;
       const evt = matchEvents[idx];
@@ -2295,7 +2746,7 @@
               isSelected
                 ? 'border-lucero-gold ring-2 ring-lucero-gold shadow-[0_0_12px_rgba(246,211,101,0.85)] scale-[1.03]'
                 : 'border-lucero-gold/45 hover:border-lucero-gold shadow'
-            } cursor-pointer transition flex flex-col items-center justify-between text-center select-none`;
+            } ${canEditMatch() ? 'cursor-pointer' : 'cursor-default'} transition flex flex-col items-center justify-between text-center select-none`;
 
             const topLine = document.createElement('div');
             topLine.className = 'text-[8px] sm:text-[11px] font-mono font-bold text-lucero-gold leading-none truncate w-full';
@@ -2396,7 +2847,7 @@
           const el = document.createElement('div');
           el.className = `bg-lucero-card p-2 rounded-lg border ${
             isSel ? 'border-lucero-gold ring-2 ring-lucero-gold/50' : 'border-lucero-gold/35 hover:border-lucero-gold'
-          } flex justify-between items-center gap-2 cursor-pointer transition`;
+          } flex justify-between items-center gap-2 ${canEditMatch() ? 'cursor-pointer' : 'cursor-default'} transition`;
           el.addEventListener('click', () => handlePlayerTap(idx));
           el.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
@@ -2495,8 +2946,9 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-bold hover:bg-rose-500/30 shrink-0 whitespace-nowrap';
+        delBtn.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-bold hover:bg-rose-500/30 shrink-0 whitespace-nowrap disabled:opacity-40';
         delBtn.textContent = '削除';
+        delBtn.disabled = !canEditMatch();
         delBtn.addEventListener('click', () => removeMatchEvent(evt.id));
 
         row.appendChild(left);
@@ -2508,6 +2960,11 @@
     function updateSelectionHintLabel() {
       const selLabel = document.getElementById('selection-status-label');
       const clearBtn = document.getElementById('btn-clear-tap-selection');
+      if (!canEditMatch()) {
+        selLabel.textContent = '閲覧中（「操作を引き継ぐ」で編集可能）';
+        clearBtn.classList.add('hidden');
+        return;
+      }
       if (selectedPlayerIndex !== null && matchPlayers[selectedPlayerIndex]) {
         const p = matchPlayers[selectedPlayerIndex];
         selLabel.textContent = `選択中: #${p.number} ${p.name}（入替または交代相手をタップ）`;
@@ -2525,6 +2982,7 @@
       renderSideWindows();
       renderPlayerMinutesTable();
       renderMatchEventsList();
+      updateControlBarUi();
     }
 
     async function saveMatchRecord() {
@@ -2532,94 +2990,109 @@
         alert('ログイン情報が確認できません。');
         return;
       }
+      if (!hasControlRight) {
+        alert('現在は閲覧モードです。保存・記録するには「操作を引き継ぐ」を押してください。');
+        return;
+      }
 
-      stopLivePollingSync();
+      const proceedSave = async () => {
+        stopLivePollingSync();
 
-      const scores = getScoresState();
-      const nowIso = new Date().toISOString();
-      const finalizedPlayers = matchPlayers.map((p) => ({
-        ...p,
-        playedMinutes: computePlayerLiveMinutes(p)
-      }));
+        const scores = getScoresState();
+        const nowIso = new Date().toISOString();
+        const finalizedPlayers = matchPlayers.map((p) => ({
+          ...p,
+          playedMinutes: computePlayerLiveMinutes(p)
+        }));
 
-      const payload = {
-        matchId: activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : `MATCH-${Date.now()}`,
-        prepId: activePrepData?.prepId || '',
-        fiscalYear: activePrepData?.fiscalYear || '2026',
-        tournamentName: activePrepData?.tournamentName || '',
-        teamCategory: activePrepData?.teamCategory || '',
-        matchDate: formatMatchDateOnly(activePrepData?.matchDate || ''),
-        opponent: activePrepData?.opponent || '',
-        venue: activePrepData?.venue || '',
-        halfDuration: getHalfSettingMinutes(),
-        system: currentSystem,
-        flowStage,
-        addedTimeH1,
-        addedTimeH2,
-        etHalfMinutes,
-        pkOrder,
-        pkAttempts,
-        elapsedSeconds,
-        currentMinute: getCurrentElapsedMinutesFloat(),
-        tiebreakerChoice,
-        scoreFor: scores.totalLucero,
-        scoreAgainst: scores.totalOpp,
-        scores,
-        players: finalizedPlayers,
-        substitutions,
-        events: matchEvents,
-        updatedById: currentSession?.userId || 'UNKNOWN',
-        updatedByName: currentSession?.name || '不明',
-        updatedAt: nowIso
+        const payload = {
+          matchId: activePrepData?.prepId ? `MATCH-${activePrepData.prepId}` : `MATCH-${Date.now()}`,
+          prepId: activePrepData?.prepId || '',
+          fiscalYear: activePrepData?.fiscalYear || '2026',
+          tournamentName: activePrepData?.tournamentName || '',
+          teamCategory: activePrepData?.teamCategory || '',
+          matchDate: formatMatchDateOnly(activePrepData?.matchDate || ''),
+          opponent: activePrepData?.opponent || '',
+          venue: activePrepData?.venue || '',
+          halfDuration: getHalfSettingMinutes(),
+          system: currentSystem,
+          flowStage,
+          addedTimeH1,
+          addedTimeH2,
+          etHalfMinutes,
+          pkOrder,
+          pkAttempts,
+          elapsedSeconds,
+          currentMinute: getCurrentElapsedMinutesFloat(),
+          tiebreakerChoice,
+          scoreFor: scores.totalLucero,
+          scoreAgainst: scores.totalOpp,
+          scores,
+          players: finalizedPlayers,
+          substitutions,
+          events: matchEvents,
+          operatorId: currentSession?.userId || 'UNKNOWN',
+          operatorName: currentSession?.name || '不明',
+          updatedById: currentSession?.userId || 'UNKNOWN',
+          updatedByName: currentSession?.name || '不明',
+          updatedAt: nowIso
+        };
+
+        lastKnownRemoteUpdatedAt = nowIso;
+        currentOperatorId = currentSession?.userId || 'UNKNOWN';
+        currentOperatorName = currentSession?.name || '不明';
+        updateControlBarUi();
+
+        const list = getAllMatchRecords();
+        const idx = list.findIndex((m) => m.matchId === payload.matchId);
+        if (idx >= 0) {
+          list[idx] = payload;
+        } else {
+          list.unshift(payload);
+        }
+        saveAllMatchRecords(list);
+
+        appendAuditLog(
+          idx >= 0 ? 'UPDATE' : 'CREATE',
+          payload.matchId,
+          `${payload.matchDate || ''} ${payload.teamCategory} vs ${payload.opponent || '未定'} (${scores.totalLucero}-${scores.totalOpp}) ライブ記録保存`,
+          payload
+        );
+
+        let gasSynced = false;
+        const apiUrl = getMatchApiUrl();
+        if (apiUrl) {
+          try {
+            const res = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'saveMatchRecord',
+                user: currentSession,
+                ...payload,
+                data: payload
+              })
+            });
+            if (res.ok) {
+              const json = await res.json();
+              gasSynced = Boolean(json && (json.ok || json.status === 'success'));
+            }
+          } catch (err) {
+            console.warn('GAS saveMatchRecord failed:', err);
+          }
+        }
+
+        const statusEl = document.getElementById('save-status-text');
+        const nowTime = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        statusEl.textContent = gasSynced
+          ? `保存完了（GAS同期済 / ${nowTime}）`
+          : `保存完了（ローカル保存 / ${nowTime}）`;
+        statusEl.className = 'text-xs font-mono text-lucero-gold font-bold';
+
+        alert('試合当日記録を保存しました。');
       };
 
-      const list = getAllMatchRecords();
-      const idx = list.findIndex((m) => m.matchId === payload.matchId);
-      if (idx >= 0) {
-        list[idx] = payload;
-      } else {
-        list.unshift(payload);
-      }
-      saveAllMatchRecords(list);
-
-      appendAuditLog(
-        idx >= 0 ? 'UPDATE' : 'CREATE',
-        payload.matchId,
-        `${payload.matchDate || ''} ${payload.teamCategory} vs ${payload.opponent || '未定'} (${scores.totalLucero}-${scores.totalOpp}) ライブ記録保存`,
-        payload
-      );
-
-      let gasSynced = false;
-      const apiUrl = getMatchApiUrl();
-      if (apiUrl) {
-        try {
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'saveMatchRecord',
-              user: currentSession,
-              ...payload,
-              data: payload
-            })
-          });
-          if (res.ok) {
-            const json = await res.json();
-            gasSynced = Boolean(json && (json.ok || json.status === 'success'));
-          }
-        } catch (err) {
-          console.warn('GAS saveMatchRecord failed:', err);
-        }
-      }
-
-      const statusEl = document.getElementById('save-status-text');
-      const nowTime = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      statusEl.textContent = gasSynced
-        ? `保存完了（GAS同期済 / ${nowTime}）`
-        : `保存完了（ローカル保存 / ${nowTime}）`;
-      statusEl.className = 'text-xs font-mono text-lucero-gold font-bold';
-
-      alert('試合当日記録を保存しました。');
+      await checkRemoteConflictBeforeAction(proceedSave);
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -2633,7 +3106,7 @@
 
       populatePrepSelect(targetPrepId);
       if (targetPrepId) {
-        loadPrepIntoMatch(targetPrepId);
+        await loadPrepIntoMatch(targetPrepId);
       } else {
         rebuildFormationSelectOptions();
         syncFlowUi();
