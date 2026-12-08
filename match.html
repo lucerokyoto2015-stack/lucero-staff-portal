@@ -427,7 +427,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lucero-gold/30 pb-2">
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-lucero-gold">3. 出場時間・スタッツ集計</h2>
-          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">リアルタイム計測・「設定時間 + AT」反映・退場確定時刻までの出場分数を表示します。</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">リアルタイム計測・「設定時間 + AT」反映（押し忘れ時は設定時間を上限としてAT加算）・退場確定時刻までの出場分数を表示します。</p>
         </div>
       </div>
 
@@ -542,7 +542,7 @@
       </div>
 
       <p id="at-modal-desc" class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-        アディショナルタイム（分）を入力すると「設定時間 + AT」で経過時間・出場時間を計算します。
+        アディショナルタイム（分）を入力すると「設定時間 + AT」で経過時間・出場時間を計算します（設定時間を超えて計測していた場合も設定時間を上限としてATを加算します）。
       </p>
 
       <div class="bg-lucero-dark/80 border border-lucero-gold/35 rounded-xl p-3.5 space-y-3 text-xs sm:text-sm">
@@ -1618,7 +1618,7 @@
         ? '前半終了：アディショナルタイム入力'
         : '後半終了：アディショナルタイム入力';
       document.getElementById('at-modal-desc').textContent =
-        'アディショナルタイム（分）を入力すると「設定時間 + AT」で経過時間・出場時間を計算します。';
+        'アディショナルタイム（分）を入力すると「設定時間 + AT」で経過時間・出場時間を計算します（押し忘れ等で設定時間を超えていた場合も、設定時間を上限としてATを加算します）。';
       document.getElementById('at-base-target-label').textContent = `${targetMin}分`;
       document.getElementById('at-minutes-input').value = String(initialAt ?? 0);
       updateAtCalculatedPreview();
@@ -1641,14 +1641,25 @@
       atModal.classList.add('hidden');
     }
 
+    /**
+     * 設定時間 + AT を確定時間として適用する
+     * 押し忘れ等で実経過時間が設定時間を超えていた場合も、設定時間を最大値としてATを加算した値（calculatedMinutes）に確定する
+     */
     function applyCalculatedMinutesToMatch(calculatedMinutes) {
-      const prevMin = getCurrentElapsedMinutesFloat();
-      const finalMin = Math.max(prevMin, Number(calculatedMinutes));
+      const finalMin = Math.max(0, Number(calculatedMinutes));
 
       matchPlayers.forEach((p) => {
-        if (p.onPitch && p.enteredMinute !== null && p.enteredMinute !== undefined) {
-          const span = Math.max(0, Number((finalMin - Number(p.enteredMinute)).toFixed(1)));
-          p.accumulatedMinutes = Number(((p.accumulatedMinutes || 0) + span).toFixed(1));
+        if (p.accumulatedMinutes !== undefined && p.accumulatedMinutes !== null) {
+          p.accumulatedMinutes = Math.min(finalMin, Math.max(0, Number(p.accumulatedMinutes)));
+        }
+        if (p.expelledMinute !== null && p.expelledMinute !== undefined) {
+          p.expelledMinute = Math.min(finalMin, Math.max(0, Number(p.expelledMinute)));
+        }
+
+        if (p.onPitch) {
+          const safeEntered = Math.min(finalMin, Math.max(0, Number(p.enteredMinute ?? 0)));
+          const span = Math.max(0, Number((finalMin - safeEntered).toFixed(1)));
+          p.accumulatedMinutes = Math.min(finalMin, Number(((p.accumulatedMinutes || 0) + span).toFixed(1)));
           p.enteredMinute = finalMin;
         }
       });
