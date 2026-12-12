@@ -998,6 +998,132 @@
       return matched || '4-3-3';
     }
 
+    function normalizePrepGroup(rawGroup, fallbackOnPitch = false) {
+      const g = String(rawGroup || '').trim().toLowerCase();
+      if (['starter', 'start', 'on_pitch', 'onpitch', 'pitch', 'スタメン', '先発', '出場'].includes(g)) {
+        return 'starter';
+      }
+      if (['bench', 'sub', 'subs', 'reserve', 'サブ', '控え'].includes(g)) {
+        return 'bench';
+      }
+      if (['out-match', 'out_match', 'outmatch', 'out', '帯同', 'メンバー外'].includes(g)) {
+        return 'out-match';
+      }
+      return fallbackOnPitch ? 'starter' : 'bench';
+    }
+
+    function extractPrepLineupArray(prepObj) {
+      if (!prepObj || typeof prepObj !== 'object') return [];
+      const candidates = [
+        prepObj.lineupJson,
+        prepObj.lineup,
+        prepObj.players,
+        prepObj.members,
+        prepObj.roster
+      ];
+      for (const cand of candidates) {
+        if (Array.isArray(cand) && cand.length > 0) return cand;
+        if (typeof cand === 'string' && cand.trim()) {
+          try {
+            const parsed = JSON.parse(cand);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          } catch (e) {}
+        }
+      }
+      return Array.isArray(prepObj.lineupJson) ? prepObj.lineupJson : [];
+    }
+
+    /**
+     * Prepで編集されたメンバーリスト（lineupJson等）を最優先で反映しつつ、
+     * 既存の試合記録（players）にあるライブ実績・出場時間・状態を引き継ぐ
+     */
+    function buildMatchPlayersFromPrepAndRecord(prepObj, existingPlayers = []) {
+      const lineup = extractPrepLineupArray(prepObj);
+      const existingList = Array.isArray(existingPlayers) ? existingPlayers : [];
+
+      const findExistingPlayer = (candidate, idx) => {
+        const cid = String(candidate.playerId || candidate.id || '').trim();
+        const cnum = String(candidate.number ?? candidate.jerseyNumber ?? candidate.no ?? '').trim();
+        const cname = String(candidate.name || candidate.playerName || '').trim();
+
+        if (cid) {
+          const byId = existingList.find((ep) => String(ep.playerId || ep.id || '').trim() === cid);
+          if (byId) return byId;
+        }
+        if (cnum && cname) {
+          const byNumName = existingList.find(
+            (ep) => String(ep.number ?? '').trim() === cnum && String(ep.name || '').trim() === cname
+          );
+          if (byNumName) return byNumName;
+        }
+        if (cname) {
+          const byName = existingList.find((ep) => String(ep.name || '').trim() === cname);
+          if (byName) return byName;
+        }
+        if (cnum) {
+          const byNum = existingList.find((ep) => String(ep.number ?? '').trim() === cnum);
+          if (byNum) return byNum;
+        }
+        return existingList[idx] || null;
+      };
+
+      return lineup.map((p, idx) => {
+        const rawGroup = p.group || p.roleGroup || p.category || '';
+        const normalizedGroup = normalizePrepGroup(rawGroup, Boolean(p.onPitch));
+        const isStarter = normalizedGroup === 'starter';
+        const numberVal = p.number ?? p.jerseyNumber ?? p.no ?? (idx + 1);
+        const nameVal = p.name || p.playerName || `選手${idx + 1}`;
+        const posVal = p.pos || p.position || (isStarter ? 'MF' : 'SUB');
+        const gradeVal = p.grade || p.playerGrade || '';
+        const teamVal = p.defaultTeam || p.team || '';
+        const idVal = p.playerId || p.id || `P-${idx + 1}`;
+
+        const prev = findExistingPlayer(p, idx);
+        if (prev) {
+          const prevStatusLocked = prev.group === 'expelled' || prev.group === 'subbed-out';
+          const nextGroup = prevStatusLocked ? prev.group : normalizedGroup;
+          const nextOnPitch = prevStatusLocked ? false : isStarter;
+
+          return {
+            ...prev,
+            playerId: idVal,
+            number: numberVal,
+            name: nameVal,
+            pos: posVal || prev.pos || 'MF',
+            grade: gradeVal,
+            defaultTeam: teamVal,
+            group: nextGroup,
+            onPitch: nextOnPitch,
+            enteredMinute: nextOnPitch ? (prev.enteredMinute ?? 0) : null,
+            accumulatedMinutes: Number(prev.accumulatedMinutes || 0),
+            expelledMinute: prev.group === 'expelled' ? (prev.expelledMinute ?? 0) : null,
+            goals: Number(prev.goals || 0),
+            assists: Number(prev.assists || 0),
+            yellowCards: Number(prev.yellowCards || 0),
+            redCards: Number(prev.redCards || 0)
+          };
+        }
+
+        return {
+          playerId: idVal,
+          number: numberVal,
+          name: nameVal,
+          pos: posVal,
+          grade: gradeVal,
+          defaultTeam: teamVal,
+          group: normalizedGroup,
+          onPitch: isStarter,
+          enteredMinute: isStarter ? 0 : null,
+          accumulatedMinutes: 0,
+          expelledMinute: null,
+          goals: 0,
+          assists: 0,
+          yellowCards: 0,
+          redCards: 0
+        };
+      });
+    }
+
     function getMatchApiUrl() {
       if (typeof MATCH_GAS_URL === 'string' && MATCH_GAS_URL.trim()) {
         return MATCH_GAS_URL.trim();
@@ -1116,7 +1242,7 @@
     function normalizeRemoteMatchRecord(item) {
       if (!item || typeof item !== 'object') return null;
       if (item.data && typeof item.data === 'object' && !Array.isArray(item.data)) {
-        return { ...item.data, ...item, ...(item.data.matchId ? {} : {}) };
+        return { ...item.data, ...item };
       }
       return item;
     }
@@ -1188,7 +1314,10 @@
       pkOrder = remote.pkOrder || 'FIRST';
       pkAttempts = Array.isArray(remote.pkAttempts) ? remote.pkAttempts : [];
 
-      if (Array.isArray(remote.players) && remote.players.length > 0) {
+      const latestPrep = getAllPreps().find((p) => p.prepId === (remote.prepId || activePrepData?.prepId)) || activePrepData;
+      if (latestPrep && extractPrepLineupArray(latestPrep).length > 0) {
+        matchPlayers = buildMatchPlayersFromPrepAndRecord(latestPrep, remote.players || matchPlayers);
+      } else if (Array.isArray(remote.players) && remote.players.length > 0) {
         matchPlayers = remote.players;
       }
 
@@ -1243,6 +1372,7 @@
           ...remote,
           matchId: targetMatchId,
           prepId: remote.prepId || activePrepData?.prepId || '',
+          players: matchPlayers,
           updatedAt: lastKnownRemoteUpdatedAt
         };
         const idx = list.findIndex((m) => m.matchId === targetMatchId);
@@ -1743,10 +1873,6 @@
       atModal.classList.add('hidden');
     }
 
-    /**
-     * 設定時間 + AT を確定時間として適用する
-     * 押し忘れ等で実経過時間が設定時間を超えていた場合も、設定時間を最大値としてATを加算した値（calculatedMinutes）に確定する
-     */
     function applyCalculatedMinutesToMatch(calculatedMinutes) {
       const finalMin = Math.max(0, Number(calculatedMinutes));
 
@@ -2196,29 +2322,6 @@
       document.getElementById('link-to-prep').href = prepLink;
       document.getElementById('footer-to-prep').href = prepLink;
 
-      const lineup = Array.isArray(found.lineupJson) ? found.lineupJson : [];
-      matchPlayers = lineup.map((p, idx) => {
-        const isStarter = p.group === 'starter';
-        const isBench = p.group === 'bench';
-        return {
-          playerId: p.playerId || `P-${idx + 1}`,
-          number: p.number ?? (idx + 1),
-          name: p.name || `選手${idx + 1}`,
-          pos: p.pos || (isStarter ? 'MF' : 'SUB'),
-          grade: p.grade || p.playerGrade || '',
-          defaultTeam: p.defaultTeam || '',
-          group: p.group || (isStarter ? 'starter' : (isBench ? 'bench' : 'out-match')),
-          onPitch: isStarter,
-          enteredMinute: isStarter ? 0 : null,
-          accumulatedMinutes: 0,
-          expelledMinute: null,
-          goals: 0,
-          assists: 0,
-          yellowCards: 0,
-          redCards: 0
-        };
-      });
-
       const existing = getAllMatchRecords().find((m) => m.prepId === found.prepId || m.matchId === `MATCH-${found.prepId}`);
       let remoteMatch = null;
       try {
@@ -2231,10 +2334,10 @@
       const remoteMs = remoteMatch?.updatedAt ? new Date(remoteMatch.updatedAt).getTime() : 0;
       const sourceRecord = (remoteMatch && remoteMs >= existingMs) ? remoteMatch : existing;
 
+      // Prepの最新メンバーリストを基準に構築（既存記録がある場合は実績を引き継ぐ）
+      matchPlayers = buildMatchPlayersFromPrepAndRecord(found, sourceRecord?.players || []);
+
       if (sourceRecord) {
-        if (Array.isArray(sourceRecord.players) && sourceRecord.players.length > 0) {
-          matchPlayers = sourceRecord.players;
-        }
         currentSystem = normalizeSystemCode(sourceRecord.system || currentSystem);
         substitutions = Array.isArray(sourceRecord.substitutions) ? sourceRecord.substitutions : [];
         matchEvents = Array.isArray(sourceRecord.events) ? sourceRecord.events : [];
