@@ -110,9 +110,14 @@
 
         <div id="edit-select-container" class="hidden flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto min-w-0">
           <span class="text-xs text-slate-400 shrink-0">編集データ選択:</span>
-          <select id="edit-prep-select" onchange="loadPrepById(this.value)" class="w-full sm:w-auto min-w-[200px] bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-lucero-gold">
-            <option value="">データを選択</option>
-          </select>
+          <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+            <select id="edit-prep-select" onchange="loadPrepById(this.value)" class="flex-1 sm:flex-initial w-full sm:w-auto min-w-[200px] bg-lucero-dark border border-lucero-border rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-lucero-gold">
+              <option value="">データを選択</option>
+            </select>
+            <button type="button" onclick="syncPrepsFromGas(true)" class="px-2.5 py-2 rounded-lg bg-lucero-accent text-slate-200 border border-lucero-border text-xs font-bold hover:border-lucero-cyan transition shrink-0 whitespace-nowrap" title="他の端末・スタッフの最新データを取得">
+              ↻ 最新取得
+            </button>
+          </div>
         </div>
       </div>
 
@@ -640,7 +645,6 @@
     function sanitizeDisplayName(rawName) {
       const s = String(rawName || '').trim();
       if (!s) return 'スタッフ';
-      // 「氏名（user@example.com）」や「氏名 (user@example.com)」形式の括弧内メール表記を除去
       const withoutEmailParen = s.replace(/\s*[（(][^）)]*@[^）)]*[）)]\s*$/, '').trim();
       if (withoutEmailParen) return withoutEmailParen;
       if (s.includes('@')) return s.split('@')[0];
@@ -701,7 +705,6 @@
     function normalizePlayerRecord(raw, idx = 0) {
       if (!raw || typeof raw !== 'object') return null;
 
-      // defaultTeam（および defauloteam 表記ゆれ）に対応
       const rawDefaultTeam =
         raw.defaultTeam ??
         raw.default_team ??
@@ -770,8 +773,9 @@
         const url = new URL(apiUrl);
         url.searchParams.set('action', 'getPlayers');
         url.searchParams.set('sheet', PLAYER_SHEET_NAME);
+        url.searchParams.set('noCache', String(Date.now()));
 
-        const res = await fetch(url.toString(), { method: 'GET' });
+        const res = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           const rawRows = json?.players || json?.data || json?.rows || (Array.isArray(json) ? json : null);
@@ -845,9 +849,6 @@
       return [];
     }
 
-    /* チーム区分に応じた選手抽出：
-       - A, B, C 選択 ➤ defaultTeam から抽出
-       - U15, U14, U13 選択 ➤ grade から抽出 */
     function filterPlayersByCategory(categoryValue) {
       const cat = normalizeCategoryCode(categoryValue);
       const activeList = playersMasterCache.filter((p) => p.active !== false);
@@ -900,7 +901,6 @@
       renderAllRosterViews();
     }
 
-    /* チーム区分・年度変更時に自動で選手一覧から更新 */
     async function onFiscalYearOrCategoryChange() {
       if (!isAdminEditable) return;
       if (playersMasterCache.length === 0) {
@@ -956,8 +956,9 @@
         const url = new URL(apiUrl);
         url.searchParams.set('action', 'getMasters');
         url.searchParams.set('sheet', MASTER_SHEET_NAME);
+        url.searchParams.set('noCache', String(Date.now()));
 
-        const res = await fetch(url.toString(), { method: 'GET' });
+        const res = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           const rawRows = json?.tournaments || json?.data || json?.values || (Array.isArray(json) ? json : null);
@@ -1122,6 +1123,71 @@
 
       renderTournamentOptions(name);
       closeTournamentAddModal();
+    }
+
+    /* ===== GASから最新の前日準備データを取得してローカルと統合 ===== */
+    async function syncPrepsFromGas(showAlert = false) {
+      const apiUrl = getMatchApiUrl();
+      if (!apiUrl) return;
+
+      try {
+        const url = new URL(apiUrl);
+        url.searchParams.set('action', 'getPreps');
+        url.searchParams.set('noCache', String(Date.now()));
+
+        const res = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          const list = json?.preps || json?.data || (Array.isArray(json) ? json : null);
+          if (Array.isArray(list)) {
+            const localList = getAllPreps();
+            const mergedMap = new Map();
+
+            list.forEach((item) => {
+              if (item && item.prepId) {
+                mergedMap.set(String(item.prepId), item);
+              }
+            });
+
+            localList.forEach((localItem) => {
+              if (!localItem || !localItem.prepId) return;
+              const idKey = String(localItem.prepId);
+              const remoteItem = mergedMap.get(idKey);
+              if (!remoteItem) {
+                mergedMap.set(idKey, localItem);
+              } else {
+                const rTime = new Date(remoteItem.updatedAt || 0).getTime();
+                const lTime = new Date(localItem.updatedAt || 0).getTime();
+                if (lTime > rTime) {
+                  mergedMap.set(idKey, localItem);
+                }
+              }
+            });
+
+            const mergedArray = Array.from(mergedMap.values()).sort((a, b) => {
+              const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+              const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+              return tB - tA;
+            });
+
+            saveAllPreps(mergedArray);
+            refreshPrepDropdowns();
+
+            if (currentPrepId && mergedMap.has(String(currentPrepId))) {
+              applyPrepToForm(mergedMap.get(String(currentPrepId)));
+            }
+
+            if (showAlert) {
+              alert(`最新の試合前準備データ（${mergedArray.length}件）を取得しました。`);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('syncPrepsFromGas failed:', e);
+        if (showAlert) {
+          alert('前日準備データの取得に失敗しました。通信環境をご確認ください。');
+        }
+      }
     }
 
     function onFormationChange(newSystem) {
@@ -2253,7 +2319,8 @@
 
       await Promise.all([
         syncTournamentMasterFromSheet(false),
-        syncPlayersMasterFromSheet(true)
+        syncPlayersMasterFromSheet(true),
+        syncPrepsFromGas(false)
       ]);
 
       const params = new URLSearchParams(window.location.search);
