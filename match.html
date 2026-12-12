@@ -77,6 +77,10 @@
           <select id="prep-source-select" onchange="loadPrepIntoMatch(this.value)" class="w-full sm:w-auto min-w-[220px] bg-lucero-dark border border-lucero-gold/50 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-lucero-goldBright focus:outline-none">
             <option value="">前日準備データを選択</option>
           </select>
+          <label class="inline-flex items-center gap-1.5 text-xs text-amber-200/85 cursor-pointer select-none px-2 py-1.5 rounded-lg bg-lucero-dark/70 border border-lucero-gold/25">
+            <input type="checkbox" id="include-past-preps-checkbox" onchange="onTogglePastPreps()" class="accent-amber-400 rounded" />
+            <span>過去日程も表示</span>
+          </label>
           <button type="button" onclick="syncPrepsFromGas(true)" class="px-3 py-2 rounded-lg bg-lucero-accent border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15 transition shrink-0">
             ↻ データ再取得
           </button>
@@ -104,6 +108,15 @@
           <span id="conflict-alert-pill" class="hidden px-2 py-0.5 rounded font-bold text-[11px] bg-amber-500/25 text-amber-200 border border-amber-400/60">
             ⚠ 別端末の新しい更新あり
           </span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="pullLatestLiveState(true)" class="px-2.5 py-1 rounded-lg bg-lucero-card border border-lucero-gold/40 text-[11px] font-bold text-amber-200 hover:border-lucero-gold transition">
+            今すぐ最新取得
+          </button>
+          <button type="button" id="btn-take-control" onclick="claimControlRight()" class="hidden px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-[11px] font-black shadow hover:opacity-95 transition">
+            操作を引き継ぐ
+          </button>
         </div>
       </div>
 
@@ -146,7 +159,7 @@
         </div>
 
         <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button type="button" id="btn-single-flow" onclick="handleSingleFlowButton()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark text-xs sm:text-sm font-black shadow-md hover:opacity-95 transition">
+          <button type="button" id="btn-single-flow" onclick="handleSingleFlowButton()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark text-xs sm:text-sm font-black shadow-md hover:opacity-95 transition disabled:opacity-45">
             ▶ 試合開始
           </button>
         </div>
@@ -214,13 +227,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 pt-1">
-          <button type="button" onclick="chooseDrawEnd()" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-400 text-white text-xs sm:text-sm font-bold hover:border-lucero-gold transition">
+          <button type="button" id="btn-choose-draw" onclick="chooseDrawEnd()" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-400 text-white text-xs sm:text-sm font-bold hover:border-lucero-gold transition disabled:opacity-45">
             引き分け（試合終了）
           </button>
-          <button type="button" onclick="openExtraTimeSetupModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition">
+          <button type="button" id="btn-choose-et" onclick="openExtraTimeSetupModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition disabled:opacity-45">
             ⏱ 延長戦（分数設定）
           </button>
-          <button type="button" onclick="openPenaltyShootoutPanel()" class="px-4 py-2.5 rounded-xl bg-lucero-dark border-2 border-lucero-gold text-lucero-gold text-xs sm:text-sm font-extrabold hover:bg-lucero-gold/15 transition">
+          <button type="button" id="btn-choose-pk" onclick="openPenaltyShootoutPanel()" class="px-4 py-2.5 rounded-xl bg-lucero-dark border-2 border-lucero-gold text-lucero-gold text-xs sm:text-sm font-extrabold hover:bg-lucero-gold/15 transition disabled:opacity-45">
             ⚽ PK戦（先攻・後攻）
           </button>
         </div>
@@ -236,10 +249,10 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openExtraTimeSetupModal()" class="px-3 py-1.5 rounded-lg bg-lucero-card border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15">
+            <button type="button" id="btn-et-change-min" onclick="openExtraTimeSetupModal()" class="px-3 py-1.5 rounded-lg bg-lucero-card border border-lucero-gold/40 text-xs font-bold text-lucero-gold hover:bg-lucero-gold/15 disabled:opacity-45">
               分数変更
             </button>
-            <button type="button" id="btn-et-next-step" onclick="advanceExtraTimeStage()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black shadow">
+            <button type="button" id="btn-et-next-step" onclick="advanceExtraTimeStage()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black shadow disabled:opacity-45">
               延長後半へ進む
             </button>
           </div>
@@ -256,10 +269,10 @@
 
           <div class="flex items-center gap-2 text-xs">
             <span class="text-slate-300 font-bold">順序:</span>
-            <button type="button" id="btn-pk-first" onclick="setPkOrder('FIRST')" class="px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright">
+            <button type="button" id="btn-pk-first" onclick="setPkOrder('FIRST')" class="px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright disabled:opacity-45">
               LUCERO 先攻
             </button>
-            <button type="button" id="btn-pk-second" onclick="setPkOrder('SECOND')" class="px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40">
+            <button type="button" id="btn-pk-second" onclick="setPkOrder('SECOND')" class="px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40 disabled:opacity-45">
               LUCERO 後攻
             </button>
           </div>
@@ -275,10 +288,10 @@
               <span class="text-slate-500 text-xs">記録なし</span>
             </div>
             <div class="flex gap-2 pt-1">
-              <button type="button" onclick="recordPkAttempt('LUCERO', true)" class="flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30">
+              <button type="button" id="btn-pk-lucero-ok" onclick="recordPkAttempt('LUCERO', true)" class="flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30 disabled:opacity-45">
                 ⭕ 成功
               </button>
-              <button type="button" onclick="recordPkAttempt('LUCERO', false)" class="flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30">
+              <button type="button" id="btn-pk-lucero-ng" onclick="recordPkAttempt('LUCERO', false)" class="flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30 disabled:opacity-45">
                 ❌ 失敗
               </button>
             </div>
@@ -293,10 +306,10 @@
               <span class="text-slate-500 text-xs">記録なし</span>
             </div>
             <div class="flex gap-2 pt-1">
-              <button type="button" onclick="recordPkAttempt('OPPONENT', true)" class="flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30">
+              <button type="button" id="btn-pk-opp-ok" onclick="recordPkAttempt('OPPONENT', true)" class="flex-1 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-extrabold text-xs hover:bg-emerald-500/30 disabled:opacity-45">
                 ⭕ 成功
               </button>
-              <button type="button" onclick="recordPkAttempt('OPPONENT', false)" class="flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30">
+              <button type="button" id="btn-pk-opp-ng" onclick="recordPkAttempt('OPPONENT', false)" class="flex-1 py-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/50 font-extrabold text-xs hover:bg-rose-500/30 disabled:opacity-45">
                 ❌ 失敗
               </button>
             </div>
@@ -304,10 +317,10 @@
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button type="button" onclick="undoLastPkAttempt()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 hover:border-lucero-gold">
+          <button type="button" id="btn-pk-undo" onclick="undoLastPkAttempt()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 hover:border-lucero-gold disabled:opacity-45">
             1投戻す
           </button>
-          <button type="button" onclick="finishPenaltyShootout()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black">
+          <button type="button" id="btn-pk-finish" onclick="finishPenaltyShootout()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs font-black disabled:opacity-45">
             PK戦を終了する
           </button>
         </div>
@@ -316,15 +329,15 @@
       <!-- スコア下部：得点ポップアップ／カードポップアップ／失点ボタン -->
       <div class="bg-lucero-dark/75 border-2 border-lucero-gold/50 rounded-2xl p-3.5 sm:p-4 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-          <button type="button" onclick="openGoalModal()" class="py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-black text-xs sm:text-base shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
+          <button type="button" id="btn-open-goal" onclick="openGoalModal()" class="py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-black text-xs sm:text-base shadow-md hover:opacity-95 transition flex items-center justify-center gap-2 disabled:opacity-45">
             ⚽ 得点（ゴール・アシスト）
           </button>
 
-          <button type="button" onclick="openCardModal()" class="py-3 px-4 rounded-xl bg-lucero-card border-2 border-amber-400/70 text-amber-200 font-black text-xs sm:text-base hover:bg-amber-400/10 transition flex items-center justify-center gap-2">
+          <button type="button" id="btn-open-card" onclick="openCardModal()" class="py-3 px-4 rounded-xl bg-lucero-card border-2 border-amber-400/70 text-amber-200 font-black text-xs sm:text-base hover:bg-amber-400/10 transition flex items-center justify-center gap-2 disabled:opacity-45">
             🟨🟥 カード（黄・赤）
           </button>
 
-          <button type="button" onclick="addConcededGoal()" class="py-3 px-4 rounded-xl bg-rose-950/70 border-2 border-rose-500/70 text-rose-200 font-black text-xs sm:text-base hover:bg-rose-900/70 transition flex items-center justify-center gap-2">
+          <button type="button" id="btn-add-conceded" onclick="addConcededGoal()" class="py-3 px-4 rounded-xl bg-rose-950/70 border-2 border-rose-500/70 text-rose-200 font-black text-xs sm:text-base hover:bg-rose-900/70 transition flex items-center justify-center gap-2 disabled:opacity-45">
             🚨 失点
           </button>
         </div>
@@ -357,7 +370,7 @@
 
           <div class="flex items-center gap-1.5 ml-auto sm:ml-0">
             <span class="text-xs text-slate-400">システム:</span>
-            <select id="formation-select" onchange="onLiveFormationChange(this.value)" class="bg-lucero-dark border border-lucero-gold/50 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-lucero-goldBright font-bold">
+            <select id="formation-select" onchange="onLiveFormationChange(this.value)" class="bg-lucero-dark border border-lucero-gold/50 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-lucero-goldBright font-bold disabled:opacity-50">
               <option value="4-3-3">4-3-3</option>
             </select>
           </div>
@@ -457,7 +470,7 @@
         ← 前日準備ページへ戻る
       </a>
 
-      <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm shadow-lg hover:opacity-95 transition">
+      <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm shadow-lg hover:opacity-95 transition disabled:opacity-45">
         当日記録を保存する
       </button>
     </div>
@@ -894,6 +907,7 @@
 
     let activePrepData = null;
     let currentSystem = '4-3-3';
+    let includePastPreps = false;
 
     let matchPlayers = [];
     let substitutions = [];
@@ -958,8 +972,18 @@
       return dateStr < getJstTodayDateString();
     }
 
-    function getAvailablePreps() {
-      return getAllPreps().filter((p) => p && p.prepId && !isPastMatchDateJst(p.matchDate));
+    function getAvailablePreps(forceIncludePast = includePastPreps) {
+      return getAllPreps().filter((p) => {
+        if (!p || !p.prepId) return false;
+        if (forceIncludePast) return true;
+        return !isPastMatchDateJst(p.matchDate);
+      });
+    }
+
+    function onTogglePastPreps() {
+      const cb = document.getElementById('include-past-preps-checkbox');
+      includePastPreps = Boolean(cb && cb.checked);
+      populatePrepSelect(activePrepData?.prepId || '');
     }
 
     function normalizeSystemCode(rawSystem) {
@@ -985,13 +1009,41 @@
     }
 
     function canEditMatch() {
+      return Boolean(isAdminEditable && hasControlRight && flowStage !== 'FT');
+    }
+
+    function canOperateClockOrFlow() {
       return Boolean(isAdminEditable && hasControlRight);
+    }
+
+    async function claimControlRight() {
+      if (!isAdminEditable) {
+        alert('ログイン情報が確認できません。');
+        return;
+      }
+      hasControlRight = true;
+      currentOperatorId = currentSession?.userId || 'UNKNOWN';
+      currentOperatorName = currentSession?.name || '不明';
+      document.getElementById('conflict-alert-pill').classList.add('hidden');
+      pendingConflictMatch = null;
+      pendingConflictCallback = null;
+      updateControlBarUi();
+      renderAllMatchViews();
+
+      if (activePrepData) {
+        await syncLiveFeed(flowStage === 'FT');
+      }
+      if (['1ST', '2ND', 'ET_1', 'ET_2'].includes(flowStage) && !clockRunning) {
+        startClockTimer();
+      }
+      alert('操作担当を切り替えました。');
     }
 
     function updateControlBarUi() {
       const badge = document.getElementById('control-mode-badge');
       const opLabel = document.getElementById('current-operator-label');
       const updLabel = document.getElementById('last-remote-update-label');
+      const takeCtrlBtn = document.getElementById('btn-take-control');
 
       opLabel.textContent = currentOperatorName || (currentSession?.name || '未設定');
 
@@ -1005,18 +1057,50 @@
       }
 
       if (hasControlRight) {
-        badge.textContent = '操作担当中';
+        badge.textContent = flowStage === 'FT' ? '試合終了・操作担当中' : '操作担当中';
         badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+        if (takeCtrlBtn) takeCtrlBtn.classList.add('hidden');
       } else {
         badge.textContent = '閲覧・リアルタイム追従中';
         badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-sky-500/20 text-sky-300 border border-sky-400/50';
+        if (takeCtrlBtn) takeCtrlBtn.classList.remove('hidden');
       }
 
+      const editable = canEditMatch();
+      const flowOperable = canOperateClockOrFlow();
+
       const flowBtn = document.getElementById('btn-single-flow');
-      if (flowBtn && !hasControlRight) {
-        flowBtn.disabled = true;
-      } else if (flowBtn) {
+      if (flowBtn) {
         syncFlowUi();
+        if (!flowOperable) flowBtn.disabled = true;
+      }
+
+      [
+        'btn-open-goal',
+        'btn-open-card',
+        'btn-add-conceded',
+        'btn-choose-draw',
+        'btn-choose-et',
+        'btn-choose-pk',
+        'btn-et-change-min',
+        'btn-et-next-step',
+        'btn-pk-first',
+        'btn-pk-second',
+        'btn-pk-lucero-ok',
+        'btn-pk-lucero-ng',
+        'btn-pk-opp-ok',
+        'btn-pk-opp-ng',
+        'btn-pk-undo',
+        'btn-pk-finish',
+        'formation-select'
+      ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !editable;
+      });
+
+      const saveBtn = document.getElementById('btn-save-match');
+      if (saveBtn) {
+        saveBtn.disabled = !(isAdminEditable && hasControlRight);
       }
     }
 
@@ -1029,28 +1113,40 @@
         : 'font-mono text-[11px] px-2 py-0.5 rounded bg-lucero-dark border border-lucero-gold/35 text-amber-200/90';
     }
 
+    function normalizeRemoteMatchRecord(item) {
+      if (!item || typeof item !== 'object') return null;
+      if (item.data && typeof item.data === 'object' && !Array.isArray(item.data)) {
+        return { ...item.data, ...item, ...(item.data.matchId ? {} : {}) };
+      }
+      return item;
+    }
+
     function extractRemoteMatchFromResponse(json, targetMatchId, targetPrepId) {
       if (!json) return null;
       const candidates = [];
-      if (json.match && typeof json.match === 'object') candidates.push(json.match);
-      if (json.live && typeof json.live === 'object') candidates.push(json.live);
-      if (json.data && !Array.isArray(json.data) && typeof json.data === 'object') candidates.push(json.data);
-      const list = json.matches || json.liveMatches || (Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []));
+      if (json.match && typeof json.match === 'object') candidates.push(normalizeRemoteMatchRecord(json.match));
+      if (json.live && typeof json.live === 'object') candidates.push(normalizeRemoteMatchRecord(json.live));
+      if (json.record && typeof json.record === 'object') candidates.push(normalizeRemoteMatchRecord(json.record));
+      if (json.data && !Array.isArray(json.data) && typeof json.data === 'object') {
+        candidates.push(normalizeRemoteMatchRecord(json.data));
+      }
+      const list = json.matches || json.liveMatches || json.records || (Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []));
       if (Array.isArray(list)) {
         list.forEach((item) => {
-          if (item && typeof item === 'object') candidates.push(item);
+          if (item && typeof item === 'object') candidates.push(normalizeRemoteMatchRecord(item));
         });
       }
 
+      const valid = candidates.filter(Boolean);
       if (targetMatchId) {
-        const exactMatch = candidates.find((c) => String(c.matchId || '') === String(targetMatchId));
+        const exactMatch = valid.find((c) => String(c.matchId || '') === String(targetMatchId));
         if (exactMatch) return exactMatch;
       }
       if (targetPrepId) {
-        const exactPrep = candidates.find((c) => String(c.prepId || '') === String(targetPrepId));
+        const exactPrep = valid.find((c) => String(c.prepId || '') === String(targetPrepId));
         if (exactPrep) return exactPrep;
       }
-      return candidates[0] || null;
+      return valid[0] || null;
     }
 
     async function fetchRemoteMatchSnapshot() {
@@ -1127,8 +1223,13 @@
         currentOperatorName = currentSession?.name || '不明';
         currentOperatorId = currentSession?.userId || 'UNKNOWN';
       } else {
-        currentOperatorName = remote.operatorName || remote.updatedByName || currentOperatorName || '未設定';
-        currentOperatorId = remote.operatorId || remote.updatedById || currentOperatorId || '';
+        const remoteOpId = remote.operatorId || remote.updatedById || '';
+        const remoteOpName = remote.operatorName || remote.updatedByName || '';
+        if (remoteOpId && currentSession?.userId && String(remoteOpId) !== String(currentSession.userId) && ['1ST', '2ND', 'ET_1', 'ET_2', 'PK'].includes(flowStage)) {
+          hasControlRight = false;
+        }
+        currentOperatorName = remoteOpName || currentOperatorName || '未設定';
+        currentOperatorId = remoteOpId || currentOperatorId || '';
       }
 
       document.getElementById('conflict-alert-pill').classList.add('hidden');
@@ -1153,6 +1254,7 @@
         saveAllMatchRecords(list);
       }
 
+      document.getElementById('tiebreaker-choice-panel').classList.toggle('hidden', flowStage !== 'TIE_DEC');
       document.getElementById('extra-time-panel').classList.toggle('hidden', !(flowStage === 'ET_1' || flowStage === 'ET_2' || tiebreakerChoice === 'ET'));
       document.getElementById('penalty-shootout-panel').classList.toggle('hidden', !(flowStage === 'PK' || tiebreakerChoice === 'PK'));
       updatePkOrderUi();
@@ -1563,7 +1665,7 @@
       btn.textContent = cfg.btnText;
       badge.textContent = cfg.badge;
       gPhase.textContent = cfg.gPhase;
-      btn.disabled = !hasControlRight || flowStage === 'TIE_DEC' || flowStage === 'PK' || flowStage === 'FT';
+      btn.disabled = !canOperateClockOrFlow() || flowStage === 'TIE_DEC' || flowStage === 'PK' || flowStage === 'FT';
     }
 
     function handleHalfEndTap(target) {
@@ -1706,7 +1808,7 @@
     }
 
     async function handleSingleFlowButton() {
-      if (!canEditMatch()) return;
+      if (!canOperateClockOrFlow()) return;
 
       await checkRemoteConflictBeforeAction(() => {
         if (flowStage === 'PRE') {
@@ -1761,6 +1863,7 @@
             syncLiveFeed(true);
           }
           syncFlowUi();
+          renderAllMatchViews();
         }
       });
     }
@@ -1772,8 +1875,10 @@
       stopLivePollingSync();
       document.getElementById('tiebreaker-selected-badge').textContent = '選択中: 引き分け終了';
       document.getElementById('penalty-shootout-panel').classList.add('hidden');
+      document.getElementById('extra-time-panel').classList.add('hidden');
       recalculateScoresAndCheckDraw();
       syncFlowUi();
+      renderAllMatchViews();
       syncLiveFeed(true);
     }
 
@@ -1797,6 +1902,7 @@
       tiebreakerChoice = 'ET';
       closeExtraTimeSetupModal();
 
+      document.getElementById('tiebreaker-choice-panel').classList.add('hidden');
       document.getElementById('tiebreaker-selected-badge').textContent = `選択中: 延長戦 (${mins}分×2)`;
       document.getElementById('extra-time-panel').classList.remove('hidden');
       document.getElementById('penalty-shootout-panel').classList.add('hidden');
@@ -1807,6 +1913,7 @@
       recalculateScoresAndCheckDraw();
       syncFlowUi();
       updateClockDisplay(true);
+      renderAllMatchViews();
       syncLiveFeed(false);
     }
 
@@ -1826,6 +1933,8 @@
         if (s.totalLucero === s.totalOpp) {
           flowStage = 'TIE_DEC';
           document.getElementById('tiebreaker-choice-panel').classList.remove('hidden');
+          document.getElementById('tiebreaker-message').textContent =
+            `延長戦終了時点で ${s.totalLucero} - ${s.totalOpp} の同点です。PK戦または引き分けを選択してください。`;
           syncLiveFeed(false);
         } else {
           flowStage = 'FT';
@@ -1833,6 +1942,7 @@
           syncLiveFeed(true);
         }
         syncFlowUi();
+        renderAllMatchViews();
       }
     }
 
@@ -1841,12 +1951,14 @@
       tiebreakerChoice = 'PK';
       flowStage = 'PK';
       stopClockTimer();
+      document.getElementById('tiebreaker-choice-panel').classList.add('hidden');
       document.getElementById('tiebreaker-selected-badge').textContent = '選択中: PK戦';
       document.getElementById('penalty-shootout-panel').classList.remove('hidden');
       updatePkOrderUi();
       renderPkAttempts();
       recalculateScoresAndCheckDraw();
       syncFlowUi();
+      renderAllMatchViews();
       syncLiveFeed(false);
     }
 
@@ -1865,13 +1977,13 @@
       const oppName = activePrepData?.opponent || 'OPPONENT';
 
       if (pkOrder === 'FIRST') {
-        firstBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright';
-        secondBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40';
+        firstBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright disabled:opacity-45';
+        secondBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40 disabled:opacity-45';
         lRole.textContent = 'LUCERO KYOTO（先攻）';
         oRole.textContent = `${oppName}（後攻）`;
       } else {
-        firstBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40';
-        secondBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright';
+        firstBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-card text-amber-200 border-amber-400/40 disabled:opacity-45';
+        secondBtn.className = 'px-3 py-1 rounded-lg font-extrabold border bg-lucero-gold text-lucero-dark border-lucero-goldBright disabled:opacity-45';
         lRole.textContent = 'LUCERO KYOTO（後攻）';
         oRole.textContent = `${oppName}（先攻）`;
       }
@@ -1923,13 +2035,15 @@
       flowStage = 'FT';
       stopLivePollingSync();
       syncFlowUi();
+      renderAllMatchViews();
       syncLiveFeed(true);
     }
 
     function getAllPreps() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.PREPS);
-        return raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
       } catch (e) {
         return [];
       }
@@ -1942,7 +2056,8 @@
     function getAllMatchRecords() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.MATCHES);
-        return raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
       } catch (e) {
         return [];
       }
@@ -1978,27 +2093,33 @@
       try {
         const url = new URL(apiUrl);
         url.searchParams.set('action', 'getPreps');
-        const res = await fetch(url.toString(), { method: 'GET' });
+        url.searchParams.set('noCache', String(Date.now()));
+        const res = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           const list = json?.preps || json?.data || (Array.isArray(json) ? json : null);
           if (Array.isArray(list) && list.length > 0) {
             const localList = getAllPreps();
             const mergedMap = new Map();
-            list.forEach((item) => {
+            localList.forEach((item) => {
               if (item && item.prepId) mergedMap.set(item.prepId, item);
             });
-            localList.forEach((item) => {
-              if (item && item.prepId && !mergedMap.has(item.prepId)) {
-                mergedMap.set(item.prepId, item);
+            list.forEach((item) => {
+              if (item && item.prepId) {
+                const prev = mergedMap.get(item.prepId);
+                const prevMs = prev?.updatedAt ? new Date(prev.updatedAt).getTime() : 0;
+                const nextMs = item?.updatedAt ? new Date(item.updatedAt).getTime() : 0;
+                if (!prev || nextMs >= prevMs) {
+                  mergedMap.set(item.prepId, { ...prev, ...item });
+                }
               }
             });
             saveAllPreps(Array.from(mergedMap.values()));
 
-            const validPreps = getAvailablePreps();
+            const validPreps = getAvailablePreps(includePastPreps);
             const currentValid = validPreps.some((p) => p.prepId === activePrepData?.prepId);
             populatePrepSelect(currentValid ? activePrepData.prepId : '');
-            if (showAlert) alert(`本日の対象前日準備データ ${validPreps.length} 件を表示しました。`);
+            if (showAlert) alert(`表示対象の前日準備データ ${validPreps.length} 件を取得・更新しました。`);
           }
         }
       } catch (e) {
@@ -2008,7 +2129,7 @@
 
     function populatePrepSelect(selectedPrepId = '') {
       const select = document.getElementById('prep-source-select');
-      const list = getAvailablePreps();
+      const list = getAvailablePreps(includePastPreps);
       select.innerHTML = '<option value="">前日準備データを選択</option>';
       list.forEach((p) => {
         const opt = document.createElement('option');
@@ -2023,8 +2144,15 @@
 
     async function loadPrepIntoMatch(prepId) {
       if (!prepId) return;
-      const found = getAvailablePreps().find((p) => p.prepId === prepId);
+      const found = getAllPreps().find((p) => p.prepId === prepId);
       if (!found) return;
+
+      if (isPastMatchDateJst(found.matchDate) && !includePastPreps) {
+        includePastPreps = true;
+        const cb = document.getElementById('include-past-preps-checkbox');
+        if (cb) cb.checked = true;
+      }
+      populatePrepSelect(prepId);
 
       stopClockTimer();
       stopLivePollingSync();
@@ -2091,7 +2219,7 @@
         };
       });
 
-      const existing = getAllMatchRecords().find((m) => m.prepId === found.prepId);
+      const existing = getAllMatchRecords().find((m) => m.prepId === found.prepId || m.matchId === `MATCH-${found.prepId}`);
       let remoteMatch = null;
       try {
         remoteMatch = await fetchRemoteMatchSnapshot();
@@ -2111,7 +2239,7 @@
         substitutions = Array.isArray(sourceRecord.substitutions) ? sourceRecord.substitutions : [];
         matchEvents = Array.isArray(sourceRecord.events) ? sourceRecord.events : [];
         tiebreakerChoice = sourceRecord.tiebreakerChoice || '';
-        elapsedSeconds = Number(sourceRecord.elapsedSeconds || (Number(sourceRecord.currentMinute || 0) * 60)) || 0;
+        elapsedSeconds = Number(sourceRecord.elapsedSeconds ?? (Number(sourceRecord.currentMinute || 0) * 60)) || 0;
         flowStage = sourceRecord.flowStage || 'PRE';
         addedTimeH1 = Number(sourceRecord.addedTimeH1 || 0);
         addedTimeH2 = Number(sourceRecord.addedTimeH2 || 0);
@@ -2171,6 +2299,7 @@
         }
       }
 
+      document.getElementById('tiebreaker-choice-panel').classList.toggle('hidden', flowStage !== 'TIE_DEC');
       document.getElementById('extra-time-panel').classList.toggle('hidden', !(flowStage === 'ET_1' || flowStage === 'ET_2' || tiebreakerChoice === 'ET'));
       document.getElementById('penalty-shootout-panel').classList.toggle('hidden', !(flowStage === 'PK' || tiebreakerChoice === 'PK'));
       updatePkOrderUi();
@@ -2181,13 +2310,13 @@
       renderAllMatchViews();
       updateControlBarUi();
 
-      if (hasControlRight) {
+      if (hasControlRight && flowStage !== 'PRE') {
         syncLiveFeed(flowStage === 'FT');
       }
 
       if (isActiveClockStage) {
         startClockTimer();
-      } else if (flowStage === 'PK' || !hasControlRight) {
+      } else if (flowStage === 'PK' || flowStage === 'TIE_DEC' || flowStage === 'HT' || !hasControlRight) {
         startLiveFollowPolling();
       }
     }
@@ -2435,6 +2564,30 @@
         selectedPlayerIndex = null;
       }
 
+      adjustFormationForPitchCount();
+    }
+
+    function restoreExpelledPlayerIfEligible(player) {
+      if (!player || player.group !== 'expelled') return;
+      const stillRed = Number(player.redCards || 0) >= 1;
+      const stillSecondYellow = Number(player.yellowCards || 0) >= 2;
+      if (stillRed || stillSecondYellow) return;
+
+      const wasSubbedOut = substitutions.some((s) => String(s.outPlayerId) === String(player.playerId));
+      player.expelledMinute = null;
+
+      if (wasSubbedOut) {
+        player.group = 'subbed-out';
+        player.onPitch = false;
+        player.enteredMinute = null;
+      } else {
+        player.group = 'starter';
+        player.onPitch = true;
+        player.enteredMinute = getCurrentElapsedMinutesFloat();
+        if (!player.pos || player.pos === 'SUB') {
+          player.pos = 'MF';
+        }
+      }
       adjustFormationForPitchCount();
     }
 
@@ -2732,13 +2885,14 @@
       if (idx < 0) return;
       const evt = matchEvents[idx];
 
+      let targetPlayer = null;
       if (evt.team === 'LUCERO' && evt.playerId) {
-        const p = matchPlayers.find((item) => item.playerId === evt.playerId);
-        if (p) {
-          if (evt.type === 'GOAL') p.goals = Math.max(0, Number(p.goals || 0) - 1);
-          if (evt.type === 'ASSIST') p.assists = Math.max(0, Number(p.assists || 0) - 1);
-          if (evt.type === 'YELLOW') p.yellowCards = Math.max(0, Number(p.yellowCards || 0) - 1);
-          if (evt.type === 'RED') p.redCards = Math.max(0, Number(p.redCards || 0) - 1);
+        targetPlayer = matchPlayers.find((item) => item.playerId === evt.playerId) || null;
+        if (targetPlayer) {
+          if (evt.type === 'GOAL') targetPlayer.goals = Math.max(0, Number(targetPlayer.goals || 0) - 1);
+          if (evt.type === 'ASSIST') targetPlayer.assists = Math.max(0, Number(targetPlayer.assists || 0) - 1);
+          if (evt.type === 'YELLOW') targetPlayer.yellowCards = Math.max(0, Number(targetPlayer.yellowCards || 0) - 1);
+          if (evt.type === 'RED') targetPlayer.redCards = Math.max(0, Number(targetPlayer.redCards || 0) - 1);
         }
       }
 
@@ -2761,6 +2915,11 @@
       }
 
       matchEvents.splice(idx, 1);
+
+      if (targetPlayer && (evt.type === 'YELLOW' || evt.type === 'RED' || evt.type === 'EXPELLED')) {
+        restoreExpelledPlayerIfEligible(targetPlayer);
+      }
+
       recalculateScoresAndCheckDraw();
       renderAllMatchViews();
       syncLiveFeed(false);
@@ -3012,7 +3171,7 @@
       const selLabel = document.getElementById('selection-status-label');
       const clearBtn = document.getElementById('btn-clear-tap-selection');
       if (!canEditMatch()) {
-        selLabel.textContent = '閲覧・リアルタイム追従中';
+        selLabel.textContent = flowStage === 'FT' ? '試合終了（閲覧・保存可能）' : '閲覧・リアルタイム追従中';
         clearBtn.classList.add('hidden');
         return;
       }
@@ -3042,7 +3201,7 @@
         return;
       }
       if (!hasControlRight) {
-        alert('現在は閲覧モードです。');
+        alert('現在は閲覧モードです。「操作を引き継ぐ」を押してから保存してください。');
         return;
       }
 
@@ -3152,9 +3311,18 @@
 
       await syncPrepsFromGas(false);
 
-      const availablePreps = getAvailablePreps();
       const params = new URLSearchParams(window.location.search);
       const paramPrepId = params.get('prepId') || '';
+      const allPreps = getAllPreps();
+      const paramPrep = allPreps.find((p) => p.prepId === paramPrepId);
+
+      if (paramPrep && isPastMatchDateJst(paramPrep.matchDate)) {
+        includePastPreps = true;
+        const cb = document.getElementById('include-past-preps-checkbox');
+        if (cb) cb.checked = true;
+      }
+
+      const availablePreps = getAvailablePreps(includePastPreps);
       const targetPrepId = availablePreps.some((p) => p.prepId === paramPrepId)
         ? paramPrepId
         : (availablePreps[0] ? availablePreps[0].prepId : '');
