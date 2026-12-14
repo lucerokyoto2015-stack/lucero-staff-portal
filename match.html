@@ -120,6 +120,28 @@
         </div>
       </div>
 
+      <!-- FT仮確定（最終確認フェーズ）バナー -->
+      <div id="ft-review-banner" class="hidden rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-950/85 via-[#281f10] to-amber-950/85 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="text-[11px] font-extrabold tracking-wider text-amber-300">FT FINAL REVIEW / 試合終了・最終確認フェーズ</div>
+          <p class="text-xs sm:text-sm text-amber-100">
+            スコア・得点/アシスト・カード・交代・システムなどを最終確認・修正できます。問題なければ「最終確定する」を押してください。
+          </p>
+        </div>
+        <button type="button" id="btn-finalize-match" onclick="openFinalizeConfirmModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-lucero-gold to-yellow-200 text-lucero-dark text-xs sm:text-sm font-black shadow-lg hover:opacity-95 transition shrink-0 disabled:opacity-45">
+          🔒 最終確定する
+        </button>
+      </div>
+
+      <!-- 最終確定済みロック通知バナー -->
+      <div id="finalized-lock-banner" class="hidden rounded-xl border border-emerald-400/60 bg-emerald-950/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-emerald-200 font-bold">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-extrabold">FINALIZED</span>
+          <span>試合記録は最終確定済みです（スコア・イベント・交代・システムは編集ロック中。出場時間は「スタッツ編集」から調整可能）。</span>
+        </div>
+        <span id="finalized-at-label" class="font-mono text-[11px] text-emerald-300/90 shrink-0">-</span>
+      </div>
+
       <div class="space-y-2.5 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg p-2.5">
@@ -442,6 +464,9 @@
           <h2 class="text-sm sm:text-base font-extrabold text-lucero-gold">3. 出場時間・スタッツ集計</h2>
           <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">リアルタイム計測・「設定時間 + AT」反映（押し忘れ時は設定時間を上限としてAT加算）・退場確定時刻までの出場分数を表示します。</p>
         </div>
+        <div class="text-xs font-mono text-amber-200/90 bg-lucero-dark/80 border border-lucero-gold/30 rounded-lg px-2.5 py-1">
+          実際の試合時間（AT込）: <strong id="max-match-minutes-summary" class="text-lucero-goldBright">0分</strong>
+        </div>
       </div>
 
       <div class="overflow-x-auto border border-lucero-gold/35 rounded-xl">
@@ -470,12 +495,92 @@
         ← 前日準備ページへ戻る
       </a>
 
-      <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm shadow-lg hover:opacity-95 transition disabled:opacity-45">
-        当日記録を保存する
-      </button>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="btn-edit-stats" onclick="openStatsEditModal()" class="hidden px-5 py-2.5 sm:py-3 rounded-xl bg-lucero-accent border-2 border-lucero-gold text-xs sm:text-sm font-extrabold text-lucero-goldBright hover:bg-lucero-gold/15 transition shadow disabled:opacity-45">
+          ✏ スタッツ編集
+        </button>
+
+        <button type="button" id="btn-save-match" onclick="saveMatchRecord()" class="bg-gradient-to-r from-amber-500 via-lucero-gold to-yellow-300 text-lucero-dark font-extrabold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm shadow-lg hover:opacity-95 transition disabled:opacity-45">
+          当日記録を保存する
+        </button>
+      </div>
     </div>
 
   </main>
+
+  <!-- 最終確定確認モーダル -->
+  <div id="finalize-confirm-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border-2 border-lucero-gold rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="border-b border-lucero-gold/30 pb-2.5">
+        <div class="text-[11px] font-mono font-bold text-lucero-gold">FINAL LOCK CONFIRMATION / 最終確定確認</div>
+        <h3 class="text-base sm:text-lg font-extrabold text-lucero-goldBright">試合記録を最終確定しますか？</h3>
+      </div>
+
+      <p class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        最終確定すると、スコア・得点/アシスト・カード・交代・システムなどの試合イベントは編集ロックされます。<br />
+        確定後は「スタッツ編集」から出場時間の微調整と、「当日記録を保存する」が行えます。
+      </p>
+
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeFinalizeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-700 text-xs sm:text-sm font-bold text-slate-200 hover:bg-slate-600 transition">
+          キャンセル
+        </button>
+        <button type="button" onclick="confirmFinalizeMatch()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-lucero-gold to-yellow-200 text-slate-950 text-xs sm:text-sm font-black shadow hover:opacity-95 transition">
+          最終確定する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- スタッツ編集（出場時間調整）モーダル -->
+  <div id="stats-edit-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-lucero-card border-2 border-lucero-gold rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="border-b border-lucero-gold/30 pb-2.5 flex items-start justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-mono font-bold text-lucero-gold">STATS MINUTES EDITOR / 出場時間編集</div>
+          <h3 class="text-base sm:text-lg font-extrabold text-lucero-goldBright">✏ 出場時間の編集</h3>
+        </div>
+        <div class="text-right font-mono text-xs">
+          <div class="text-slate-400">実際の試合時間（AT込・上限）</div>
+          <div id="stats-editor-max-minutes" class="text-sm font-extrabold text-lucero-goldBright">0分</div>
+        </div>
+      </div>
+
+      <div id="stats-editor-sub-pairs-box" class="bg-lucero-dark/80 border border-lucero-gold/30 rounded-xl p-3 text-xs space-y-1.5">
+        <div class="font-bold text-lucero-gold">交代ペア・グループの試合時間上限チェック</div>
+        <div id="stats-editor-sub-pairs-list" class="text-slate-300 space-y-1"></div>
+      </div>
+
+      <div id="stats-editor-validation-alert" class="hidden rounded-xl border border-rose-500/70 bg-rose-950/60 px-3.5 py-2.5 text-xs font-bold text-rose-200 space-y-1"></div>
+
+      <div class="overflow-y-auto border border-lucero-gold/35 rounded-xl flex-1">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 bg-lucero-dark z-10">
+            <tr class="border-b border-lucero-gold/45 text-lucero-gold font-bold">
+              <th class="py-2 px-3">選手</th>
+              <th class="py-2 px-3">状態</th>
+              <th class="py-2 px-3 text-right">出場時間（分）</th>
+            </tr>
+          </thead>
+          <tbody id="stats-editor-tbody" class="divide-y divide-lucero-border/50 bg-lucero-dark/50"></tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-lucero-gold/25">
+        <button type="button" onclick="resetStatsMinutesToCalculated()" class="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 hover:border-lucero-gold transition">
+          自動計算値に戻す
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeStatsEditModal()" class="px-4 py-2 rounded-xl bg-slate-700 text-xs sm:text-sm font-bold text-slate-200 hover:bg-slate-600 transition">
+            キャンセル
+          </button>
+          <button type="button" id="btn-apply-stats-edit" onclick="applyStatsMinutesEdit()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark text-xs sm:text-sm font-extrabold shadow hover:opacity-95 transition disabled:opacity-40">
+            反映する
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 競合検知・最新データ取得確認モーダル -->
   <div id="conflict-resolve-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
@@ -886,6 +991,8 @@
     };
 
     let flowStage = 'PRE';
+    let isFinalized = false;
+    let finalizedAt = '';
     let pendingEndTarget = null;
     let pendingEndBaseTargetMinutes = 0;
     let addedTimeH1 = 0;
@@ -919,7 +1026,6 @@
     let selectedEmptySlotPos = null;
     let pendingSubPair = null;
 
-    // 実時間（壁時計）基準タイマー用変数
     let clockIntervalId = null;
     let clockRunning = false;
     let elapsedSeconds = 0;
@@ -1072,10 +1178,6 @@
       return playersList;
     }
 
-    /**
-     * Prepで編集されたメンバーリスト（lineupJson等）を最優先で反映しつつ、
-     * 既存の試合記録（players）にあるライブ実績・出場時間・状態・固定ポジション枠を引き継ぐ
-     */
     function buildMatchPlayersFromPrepAndRecord(prepObj, existingPlayers = [], systemCode = currentSystem) {
       const lineup = extractPrepLineupArray(prepObj);
       const existingList = Array.isArray(existingPlayers) ? existingPlayers : [];
@@ -1140,6 +1242,9 @@
             onPitch: nextOnPitch,
             enteredMinute: nextOnPitch ? (prev.enteredMinute ?? 0) : null,
             accumulatedMinutes: Number(prev.accumulatedMinutes || 0),
+            manualMinutesOverride: prev.manualMinutesOverride !== undefined && prev.manualMinutesOverride !== null
+              ? Number(prev.manualMinutesOverride)
+              : null,
             expelledMinute: prev.group === 'expelled' ? (prev.expelledMinute ?? 0) : null,
             goals: Number(prev.goals || 0),
             assists: Number(prev.assists || 0),
@@ -1162,6 +1267,7 @@
           onPitch: isStarter,
           enteredMinute: isStarter ? 0 : null,
           accumulatedMinutes: 0,
+          manualMinutesOverride: null,
           expelledMinute: null,
           goals: 0,
           assists: 0,
@@ -1183,12 +1289,71 @@
       return '';
     }
 
+    /**
+     * FT（試合終了）中は最終確認・修正が可能。
+     * 最終確定（isFinalized === true）後はイベント・交代・システム等の編集をロックする。
+     */
     function canEditMatch() {
-      return Boolean(isAdminEditable && hasControlRight && flowStage !== 'FT');
+      return Boolean(isAdminEditable && hasControlRight && !isFinalized);
     }
 
     function canOperateClockOrFlow() {
-      return Boolean(isAdminEditable && hasControlRight);
+      return Boolean(isAdminEditable && hasControlRight && !isFinalized);
+    }
+
+    function canEditStatsMinutes() {
+      return Boolean(isAdminEditable && hasControlRight && isFinalized);
+    }
+
+    /**
+     * 実際の試合時間（AT・延長分を含む総試合時間）を算出する
+     */
+    function getActualMatchTotalMinutes() {
+      const halfMin = getHalfSettingMinutes();
+      const hasEt = tiebreakerChoice === 'ET' || flowStage === 'ET_1' || flowStage === 'ET_2' || (periodScores.etLucero > 0 || periodScores.etOpp > 0);
+      const etTotal = hasEt ? etHalfMinutes * 2 : 0;
+      const elapsedMin = Number((getCurrentElapsedSeconds() / 60).toFixed(1));
+      const scheduledTotal = halfMin * 2 + Number(addedTimeH1 || 0) + Number(addedTimeH2 || 0) + etTotal;
+
+      if (flowStage === 'FT' || isFinalized) {
+        return Number(scheduledTotal.toFixed(1));
+      }
+      return Number(Math.max(scheduledTotal, elapsedMin).toFixed(1));
+    }
+
+    function updateMaxMatchMinutesSummary() {
+      const maxMin = getActualMatchTotalMinutes();
+      const el = document.getElementById('max-match-minutes-summary');
+      if (el) el.textContent = `${maxMin}分`;
+    }
+
+    function openFinalizeConfirmModal() {
+      if (!isAdminEditable || !hasControlRight) {
+        alert('操作担当中のみ最終確定できます。');
+        return;
+      }
+      if (flowStage !== 'FT' || isFinalized) return;
+      const modal = document.getElementById('finalize-confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFinalizeConfirmModal() {
+      const modal = document.getElementById('finalize-confirm-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+
+    function confirmFinalizeMatch() {
+      if (!isAdminEditable || !hasControlRight || flowStage !== 'FT') return;
+      markLocalMutation();
+      isFinalized = true;
+      finalizedAt = new Date().toISOString();
+      selectedPlayerIndex = null;
+      selectedEmptySlotPos = null;
+      closeFinalizeConfirmModal();
+      renderAllMatchViews();
+      syncLiveFeed(true);
     }
 
     async function claimControlRight() {
@@ -1207,9 +1372,9 @@
       renderAllMatchViews();
 
       if (activePrepData) {
-        await syncLiveFeed(flowStage === 'FT');
+        await syncLiveFeed(flowStage === 'FT' || isFinalized);
       }
-      if (['1ST', '2ND', 'ET_1', 'ET_2'].includes(flowStage) && !clockRunning) {
+      if (['1ST', '2ND', 'ET_1', 'ET_2'].includes(flowStage) && !clockRunning && !isFinalized) {
         startClockTimer();
       }
       alert('操作担当を切り替えました。');
@@ -1233,13 +1398,42 @@
       }
 
       if (hasControlRight) {
-        badge.textContent = flowStage === 'FT' ? '試合終了・操作担当中' : '操作担当中';
-        badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+        if (isFinalized) {
+          badge.textContent = '最終確定済み・操作担当中';
+          badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-500/25 text-emerald-200 border border-emerald-400/60';
+        } else if (flowStage === 'FT') {
+          badge.textContent = 'FT最終確認中・操作担当中';
+          badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-amber-500/25 text-amber-200 border border-amber-400/60';
+        } else {
+          badge.textContent = '操作担当中';
+          badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+        }
         if (takeCtrlBtn) takeCtrlBtn.classList.add('hidden');
       } else {
         badge.textContent = '閲覧・リアルタイム追従中';
         badge.className = 'px-2.5 py-0.5 rounded-full font-extrabold text-[11px] bg-sky-500/20 text-sky-300 border border-sky-400/50';
         if (takeCtrlBtn) takeCtrlBtn.classList.remove('hidden');
+      }
+
+      const ftBanner = document.getElementById('ft-review-banner');
+      const finBanner = document.getElementById('finalized-lock-banner');
+      const finBtn = document.getElementById('btn-finalize-match');
+      const finAtLabel = document.getElementById('finalized-at-label');
+      const editStatsBtn = document.getElementById('btn-edit-stats');
+
+      if (ftBanner) ftBanner.classList.toggle('hidden', !(flowStage === 'FT' && !isFinalized));
+      if (finBanner) finBanner.classList.toggle('hidden', !isFinalized);
+      if (finBtn) {
+        finBtn.classList.toggle('hidden', !(flowStage === 'FT' && !isFinalized));
+        finBtn.disabled = !(isAdminEditable && hasControlRight);
+      }
+      if (finAtLabel && finalizedAt) {
+        const fd = new Date(finalizedAt);
+        finAtLabel.textContent = `確定時刻: ${Number.isNaN(fd.getTime()) ? finalizedAt : fd.toLocaleTimeString('ja-JP')}`;
+      }
+      if (editStatsBtn) {
+        editStatsBtn.classList.toggle('hidden', !isFinalized);
+        editStatsBtn.disabled = !canEditStatsMinutes();
       }
 
       const editable = canEditMatch();
@@ -1359,6 +1553,8 @@
       tiebreakerChoice = remote.tiebreakerChoice || '';
       elapsedSeconds = Number(remote.elapsedSeconds ?? (Number(remote.currentMinute || 0) * 60)) || 0;
       flowStage = remote.flowStage || 'PRE';
+      isFinalized = Boolean(remote.isFinalized);
+      finalizedAt = remote.finalizedAt || '';
       addedTimeH1 = Number(remote.addedTimeH1 || 0);
       addedTimeH2 = Number(remote.addedTimeH2 || 0);
       etHalfMinutes = Number(remote.etHalfMinutes || 5);
@@ -1385,7 +1581,7 @@
       };
 
       const activeClockStages = ['1ST', '2ND', 'ET_1', 'ET_2'];
-      const isActiveClockStage = activeClockStages.includes(flowStage);
+      const isActiveClockStage = activeClockStages.includes(flowStage) && !isFinalized;
 
       if (isActiveClockStage && remote.updatedAt) {
         const updatedMs = new Date(remote.updatedAt).getTime();
@@ -1423,6 +1619,8 @@
           ...remote,
           matchId: targetMatchId,
           prepId: remote.prepId || activePrepData?.prepId || '',
+          isFinalized,
+          finalizedAt,
           players: matchPlayers,
           updatedAt: lastKnownRemoteUpdatedAt
         };
@@ -1570,9 +1768,6 @@
       }
     }
 
-    /**
-     * 現在の試合状態・経過時間・スコア・イベント・出場時間・ポジション枠を GAS (saveLiveMatch) へ送信
-     */
     async function syncLiveFeed(isFinal = false) {
       const apiUrl = getMatchApiUrl();
       if (!apiUrl || !activePrepData) return;
@@ -1601,6 +1796,8 @@
           halfDuration: getHalfSettingMinutes(),
           system: currentSystem,
           flowStage,
+          isFinalized,
+          finalizedAt,
           addedTimeH1,
           addedTimeH2,
           etHalfMinutes,
@@ -1643,7 +1840,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'saveLiveMatch',
-            finalize: Boolean(isFinal),
+            finalize: Boolean(isFinal || isFinalized),
             user: currentSession,
             ...liveData,
             data: liveData
@@ -1670,7 +1867,7 @@
         liveSyncIntervalId = null;
       }
       liveSyncIntervalId = window.setInterval(() => {
-        if (!hasControlRight) return;
+        if (!hasControlRight || isFinalized) return;
         const activeStages = ['1ST', '2ND', 'ET_1', 'ET_2', 'PK'];
         if (clockRunning || activeStages.includes(flowStage)) {
           syncLiveFeed(false);
@@ -1759,6 +1956,7 @@
       document.getElementById('live-clock-display').textContent = txt;
       document.getElementById('google-score-clock-sub').textContent = txt;
       document.getElementById('live-elapsed-minutes-label').textContent = `${mins}分`;
+      updateMaxMatchMinutesSummary();
 
       const atBadge = document.getElementById('added-time-summary');
       const parts = [];
@@ -1835,6 +2033,7 @@
       const badge = document.getElementById('match-phase-badge');
       const gPhase = document.getElementById('google-score-phase-label');
 
+      const ftBadgeText = isFinalized ? '試合終了・最終確定済み (FINALIZED)' : '試合終了・最終確認中 (FT)';
       const configMap = {
         PRE:     { btnText: '▶ 試合開始', badge: '試合前', gPhase: 'PRE-MATCH' },
         '1ST':   { btnText: '⏹ 前半終了', badge: '前半 (1ST HALF)', gPhase: '1ST HALF' },
@@ -1844,7 +2043,7 @@
         ET_1:    { btnText: '⏹ 延長前半終了', badge: '延長前半 (ET1)', gPhase: 'EXTRA TIME 1' },
         ET_2:    { btnText: '⏹ 延長後半終了', badge: '延長後半 (ET2)', gPhase: 'EXTRA TIME 2' },
         PK:      { btnText: 'PK戦進行中', badge: 'PK戦 (PENALTIES)', gPhase: 'PENALTIES' },
-        FT:      { btnText: '試合終了', badge: '試合終了 (FULL TIME)', gPhase: 'FULL TIME' }
+        FT:      { btnText: isFinalized ? '最終確定済み' : '試合終了（FT）', badge: ftBadgeText, gPhase: 'FULL TIME' }
       };
 
       const cfg = configMap[flowStage] || configMap.PRE;
@@ -1983,7 +2182,7 @@
         } else {
           flowStage = 'FT';
           stopLivePollingSync();
-          syncLiveFeed(true);
+          syncLiveFeed(false);
         }
         syncFlowUi();
         renderAllMatchViews();
@@ -2044,7 +2243,7 @@
           } else {
             flowStage = 'FT';
             stopLivePollingSync();
-            syncLiveFeed(true);
+            syncLiveFeed(false);
           }
           syncFlowUi();
           renderAllMatchViews();
@@ -2064,7 +2263,7 @@
       recalculateScoresAndCheckDraw();
       syncFlowUi();
       renderAllMatchViews();
-      syncLiveFeed(true);
+      syncLiveFeed(false);
     }
 
     function openExtraTimeSetupModal() {
@@ -2126,7 +2325,7 @@
         } else {
           flowStage = 'FT';
           stopLivePollingSync();
-          syncLiveFeed(true);
+          syncLiveFeed(false);
         }
         syncFlowUi();
         renderAllMatchViews();
@@ -2228,7 +2427,7 @@
       stopLivePollingSync();
       syncFlowUi();
       renderAllMatchViews();
-      syncLiveFeed(true);
+      syncLiveFeed(false);
     }
 
     function getAllPreps() {
@@ -2357,6 +2556,8 @@
       addedTimeH1 = 0;
       addedTimeH2 = 0;
       flowStage = 'PRE';
+      isFinalized = false;
+      finalizedAt = '';
       tiebreakerChoice = '';
       pkAttempts = [];
       selectedPlayerIndex = null;
@@ -2406,7 +2607,6 @@
         currentSystem = normalizeSystemCode(sourceRecord.system || currentSystem);
       }
 
-      // Prepの最新メンバーリストを基準に構築（既存記録がある場合は実績・固定ポジション枠を引き継ぐ）
       matchPlayers = buildMatchPlayersFromPrepAndRecord(found, sourceRecord?.players || [], currentSystem);
 
       if (sourceRecord) {
@@ -2415,6 +2615,8 @@
         tiebreakerChoice = sourceRecord.tiebreakerChoice || '';
         elapsedSeconds = Number(sourceRecord.elapsedSeconds ?? (Number(sourceRecord.currentMinute || 0) * 60)) || 0;
         flowStage = sourceRecord.flowStage || 'PRE';
+        isFinalized = Boolean(sourceRecord.isFinalized);
+        finalizedAt = sourceRecord.finalizedAt || '';
         addedTimeH1 = Number(sourceRecord.addedTimeH1 || 0);
         addedTimeH2 = Number(sourceRecord.addedTimeH2 || 0);
         etHalfMinutes = Number(sourceRecord.etHalfMinutes || 5);
@@ -2461,7 +2663,7 @@
       }
 
       const activeClockStages = ['1ST', '2ND', 'ET_1', 'ET_2'];
-      const isActiveClockStage = activeClockStages.includes(flowStage);
+      const isActiveClockStage = activeClockStages.includes(flowStage) && !isFinalized;
 
       if (isActiveClockStage && sourceRecord && sourceRecord.updatedAt) {
         const updatedMs = new Date(sourceRecord.updatedAt).getTime();
@@ -2485,7 +2687,7 @@
       updateControlBarUi();
 
       if (hasControlRight && flowStage !== 'PRE') {
-        syncLiveFeed(flowStage === 'FT');
+        syncLiveFeed(flowStage === 'FT' || isFinalized);
       }
 
       if (isActiveClockStage) {
@@ -2567,10 +2769,6 @@
       renderAllMatchViews();
     }
 
-    /**
-     * ピッチ上の2人の「ポジション枠（slotPos）」を入れ替える
-     * 選手オブジェクトの所属・出場時間・カード・スタッツは選手本人に紐づけたまま枠だけ交換する
-     */
     function swapPitchPositions(idxA, idxB) {
       const pA = matchPlayers[idxA];
       const pB = matchPlayers[idxB];
@@ -2623,7 +2821,6 @@
         return;
       }
 
-      // 空き枠を先に選択していた場合、サブ選手タップでその空き枠へ直接投入
       if (selectedEmptySlotPos && !p.onPitch && p.group === 'bench') {
         const targetPos = selectedEmptySlotPos;
         selectedEmptySlotPos = null;
@@ -2807,7 +3004,7 @@
       adjustFormationForPitchCount();
     }
 
-    function computePlayerLiveMinutes(player) {
+    function computeCalculatedPlayerMinutes(player) {
       const base = Number(player.accumulatedMinutes || 0);
       if (player.onPitch && player.enteredMinute !== null && player.enteredMinute !== undefined) {
         const nowMin = getCurrentElapsedMinutesFloat();
@@ -2815,6 +3012,214 @@
         return Number((base + activeSpan).toFixed(1));
       }
       return Number(base.toFixed(1));
+    }
+
+    function computePlayerLiveMinutes(player) {
+      if (player.manualMinutesOverride !== undefined && player.manualMinutesOverride !== null && Number.isFinite(Number(player.manualMinutesOverride))) {
+        return Number(Number(player.manualMinutesOverride).toFixed(1));
+      }
+      return computeCalculatedPlayerMinutes(player);
+    }
+
+    /**
+     * 交代で出入りした選手同士（OUT×IN）の連結グループを抽出し、
+     * 実際の試合時間（maxMatchMinutes）を超えないか検証する
+     */
+    function buildSubstitutionGroups() {
+      const parent = new Map();
+      const find = (x) => {
+        if (!parent.has(x)) parent.set(x, x);
+        if (parent.get(x) !== x) parent.set(x, find(parent.get(x)));
+        return parent.get(x);
+      };
+      const union = (a, b) => {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent.set(rb, ra);
+      };
+
+      const involvedIds = new Set();
+      substitutions.forEach((s) => {
+        const outId = String(s.outPlayerId || '').trim();
+        const inId = String(s.inPlayerId || '').trim();
+        if (outId && inId) {
+          involvedIds.add(outId);
+          involvedIds.add(inId);
+          union(outId, inId);
+        }
+      });
+
+      const groupsMap = new Map();
+      involvedIds.forEach((pid) => {
+        const root = find(pid);
+        if (!groupsMap.has(root)) groupsMap.set(root, new Set());
+        groupsMap.get(root).add(pid);
+      });
+
+      return Array.from(groupsMap.values()).map((idSet) => Array.from(idSet));
+    }
+
+    function validateEditedMinutesMap(minutesByPlayerId) {
+      const maxMin = getActualMatchTotalMinutes();
+      const errors = [];
+
+      matchPlayers.forEach((p) => {
+        const val = Number(minutesByPlayerId.get(String(p.playerId)) ?? 0);
+        if (!Number.isFinite(val) || val < 0) {
+          errors.push(`#${p.number} ${p.name}: 0以上の数値を入力してください。`);
+        } else if (val > maxMin + 1e-9) {
+          errors.push(`#${p.number} ${p.name}: 出場時間（${val}分）が実際の試合時間（${maxMin}分）を超えています。`);
+        }
+      });
+
+      const subGroups = buildSubstitutionGroups();
+      subGroups.forEach((groupIds) => {
+        const groupPlayers = groupIds
+          .map((id) => matchPlayers.find((p) => String(p.playerId) === String(id)))
+          .filter(Boolean);
+        const sum = Number(
+          groupPlayers.reduce((acc, p) => acc + (Number(minutesByPlayerId.get(String(p.playerId))) || 0), 0).toFixed(1)
+        );
+        if (sum > maxMin + 1e-9) {
+          const names = groupPlayers.map((p) => `#${p.number} ${p.name}`).join(' / ');
+          errors.push(`交代選手（${names}）の出場時間合計（${sum}分）が実際の試合時間（${maxMin}分）を超えています。`);
+        }
+      });
+
+      return { ok: errors.length === 0, errors, maxMin, subGroups };
+    }
+
+    function renderStatsEditorValidation() {
+      const tbody = document.getElementById('stats-editor-tbody');
+      const alertBox = document.getElementById('stats-editor-validation-alert');
+      const applyBtn = document.getElementById('btn-apply-stats-edit');
+
+      const map = new Map();
+      tbody.querySelectorAll('input[data-player-id]').forEach((input) => {
+        const pid = String(input.getAttribute('data-player-id') || '');
+        const v = parseFloat(input.value);
+        map.set(pid, Number.isFinite(v) ? v : 0);
+      });
+
+      const res = validateEditedMinutesMap(map);
+      if (!res.ok) {
+        alertBox.innerHTML = res.errors.map((e) => `<div>・${e}</div>`).join('');
+        alertBox.classList.remove('hidden');
+        applyBtn.disabled = true;
+      } else {
+        alertBox.innerHTML = '';
+        alertBox.classList.add('hidden');
+        applyBtn.disabled = false;
+      }
+      return res;
+    }
+
+    function openStatsEditModal() {
+      if (!canEditStatsMinutes()) {
+        alert('最終確定後、操作担当中のみスタッツ編集が可能です。');
+        return;
+      }
+
+      const maxMin = getActualMatchTotalMinutes();
+      document.getElementById('stats-editor-max-minutes').textContent = `${maxMin}分`;
+
+      const subGroups = buildSubstitutionGroups();
+      const pairsBox = document.getElementById('stats-editor-sub-pairs-box');
+      const pairsList = document.getElementById('stats-editor-sub-pairs-list');
+
+      if (subGroups.length > 0) {
+        pairsBox.classList.remove('hidden');
+        pairsList.innerHTML = subGroups.map((groupIds) => {
+          const labels = groupIds
+            .map((id) => matchPlayers.find((p) => String(p.playerId) === String(id)))
+            .filter(Boolean)
+            .map((p) => `#${p.number} ${p.name}`);
+          return `<div>・${labels.join(' ↔ ')}：合計 ${maxMin}分以内</div>`;
+        }).join('');
+      } else {
+        pairsBox.classList.add('hidden');
+        pairsList.innerHTML = '';
+      }
+
+      const tbody = document.getElementById('stats-editor-tbody');
+      tbody.innerHTML = '';
+
+      matchPlayers.forEach((p) => {
+        const currentVal = computePlayerLiveMinutes(p);
+        let stateText = '帯同';
+        if (p.onPitch) stateText = `出場中(${p.pos || '-'})`;
+        else if (p.group === 'expelled') stateText = `退場(${p.expelledMinute ?? '-'}分)`;
+        else if (p.group === 'subbed-out') stateText = '交代退場';
+        else if (p.group === 'bench') stateText = 'サブ';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-bold text-white whitespace-nowrap">#${p.number} ${p.name}</td>
+          <td class="py-2 px-3 text-xs text-slate-300 whitespace-nowrap">${stateText}</td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="${maxMin}"
+              data-player-id="${String(p.playerId)}"
+              value="${currentVal}"
+              oninput="renderStatsEditorValidation()"
+              class="w-24 bg-lucero-card border border-lucero-gold/50 rounded-lg px-2.5 py-1 text-right font-mono font-extrabold text-lucero-goldBright focus:outline-none focus:border-lucero-gold"
+            />
+            <span class="text-xs text-slate-400 ml-1">分</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      renderStatsEditorValidation();
+      const modal = document.getElementById('stats-edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStatsEditModal() {
+      const modal = document.getElementById('stats-edit-modal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+
+    function resetStatsMinutesToCalculated() {
+      const tbody = document.getElementById('stats-editor-tbody');
+      tbody.querySelectorAll('input[data-player-id]').forEach((input) => {
+        const pid = String(input.getAttribute('data-player-id') || '');
+        const p = matchPlayers.find((item) => String(item.playerId) === pid);
+        if (p) {
+          input.value = String(computeCalculatedPlayerMinutes(p));
+        }
+      });
+      renderStatsEditorValidation();
+    }
+
+    function applyStatsMinutesEdit() {
+      if (!canEditStatsMinutes()) return;
+      const res = renderStatsEditorValidation();
+      if (!res.ok) {
+        alert(res.errors[0] || '出場時間が上限を超えています。');
+        return;
+      }
+
+      markLocalMutation();
+      const tbody = document.getElementById('stats-editor-tbody');
+      tbody.querySelectorAll('input[data-player-id]').forEach((input) => {
+        const pid = String(input.getAttribute('data-player-id') || '');
+        const p = matchPlayers.find((item) => String(item.playerId) === pid);
+        if (p) {
+          const val = Number(parseFloat(input.value).toFixed(1));
+          p.manualMinutesOverride = val;
+          p.accumulatedMinutes = val;
+        }
+      });
+
+      closeStatsEditModal();
+      renderPlayerMinutesTable();
+      syncLiveFeed(true);
     }
 
     function getScoresState() {
@@ -2856,14 +3261,14 @@
       scorerSel.innerHTML = '';
       assisterSel.innerHTML = '';
 
-      const onPitchEntries = matchPlayers
+      const candidateEntries = matchPlayers
         .map((p, idx) => ({ p, idx }))
-        .filter(({ p }) => p.onPitch);
+        .filter(({ p }) => p.onPitch || flowStage === 'FT');
 
-      onPitchEntries.forEach(({ p, idx }) => {
+      candidateEntries.forEach(({ p, idx }) => {
         const opt = document.createElement('option');
         opt.value = `PLAYER:${idx}`;
-        opt.textContent = `#${p.number} ${p.name} (${p.pos || '出場中'})`;
+        opt.textContent = `#${p.number} ${p.name} (${p.onPitch ? (p.pos || '出場中') : '登録メンバー'})`;
         scorerSel.appendChild(opt);
       });
 
@@ -2877,10 +3282,10 @@
       noneOpt.textContent = 'なし';
       assisterSel.appendChild(noneOpt);
 
-      onPitchEntries.forEach(({ p, idx }) => {
+      candidateEntries.forEach(({ p, idx }) => {
         const opt = document.createElement('option');
         opt.value = `PLAYER:${idx}`;
-        opt.textContent = `#${p.number} ${p.name} (${p.pos || '出場中'})`;
+        opt.textContent = `#${p.number} ${p.name} (${p.onPitch ? (p.pos || '出場中') : '登録メンバー'})`;
         assisterSel.appendChild(opt);
       });
 
@@ -2900,7 +3305,7 @@
     function incrementLuceroPeriodScore(stage) {
       if (stage === 'ET_1' || stage === 'ET_2') {
         periodScores.etLucero += 1;
-      } else if (stage === '2ND') {
+      } else if (stage === '2ND' || stage === 'FT') {
         periodScores.h2Lucero += 1;
       } else {
         periodScores.h1Lucero += 1;
@@ -3077,7 +3482,7 @@
       const minute = getCurrentElapsedMinutesInt();
       if (flowStage === 'ET_1' || flowStage === 'ET_2') {
         periodScores.etOpp += 1;
-      } else if (flowStage === '2ND') {
+      } else if (flowStage === '2ND' || flowStage === 'FT') {
         periodScores.h2Opp += 1;
       } else {
         periodScores.h1Opp += 1;
@@ -3119,7 +3524,7 @@
       if (evt.type === 'GOAL') {
         if (evt.phase === 'ET_1' || evt.phase === 'ET_2') {
           periodScores.etLucero = Math.max(0, periodScores.etLucero - 1);
-        } else if (evt.phase === '2ND') {
+        } else if (evt.phase === '2ND' || evt.phase === 'FT') {
           periodScores.h2Lucero = Math.max(0, periodScores.h2Lucero - 1);
         } else {
           periodScores.h1Lucero = Math.max(0, periodScores.h1Lucero - 1);
@@ -3127,7 +3532,7 @@
       } else if (evt.type === 'CONCEDED') {
         if (evt.phase === 'ET_1' || evt.phase === 'ET_2') {
           periodScores.etOpp = Math.max(0, periodScores.etOpp - 1);
-        } else if (evt.phase === '2ND') {
+        } else if (evt.phase === '2ND' || evt.phase === 'FT') {
           periodScores.h2Opp = Math.max(0, periodScores.h2Opp - 1);
         } else {
           periodScores.h1Opp = Math.max(0, periodScores.h1Opp - 1);
@@ -3149,10 +3554,6 @@
       return [p.grade, p.defaultTeam].filter(Boolean).join('/');
     }
 
-    /**
-     * 各フォーメーション枠（slotPos）に紐づく選手を探して描画する
-     * 配列インデックスではなく slotPos で照合するため、FW交代や途中出場でGKがRSBへズレることはない
-     */
     function renderPitchBoard() {
       const container = document.getElementById('formation-slots-container');
       container.innerHTML = '';
@@ -3334,6 +3735,7 @@
 
       matchPlayers.forEach((p) => {
         const liveMin = computePlayerLiveMinutes(p);
+        const isManual = p.manualMinutesOverride !== undefined && p.manualMinutesOverride !== null && Number.isFinite(Number(p.manualMinutesOverride));
         let frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-slate-700 text-slate-400 whitespace-nowrap">帯同</span>';
         if (p.onPitch) {
           frameBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">出場中(${p.pos || '-'})</span>`;
@@ -3352,7 +3754,7 @@
           <td class="py-2 px-2.5 sm:px-3 font-bold text-slate-100 whitespace-nowrap">${p.name}</td>
           <td class="py-2 px-2.5 sm:px-3 text-xs text-slate-300 whitespace-nowrap">${formatSubLabel(p) || '-'}</td>
           <td class="py-2 px-2.5 sm:px-3 whitespace-nowrap">${frameBadge}</td>
-          <td class="py-2 px-2.5 sm:px-3 text-right font-mono font-extrabold text-lucero-goldBright whitespace-nowrap">${liveMin}分</td>
+          <td class="py-2 px-2.5 sm:px-3 text-right font-mono font-extrabold text-lucero-goldBright whitespace-nowrap">${liveMin}分${isManual ? ' <span class="text-[10px] text-amber-300">(手)</span>' : ''}</td>
           <td class="py-2 px-2 text-center font-mono font-bold text-emerald-300 whitespace-nowrap">${p.goals || 0}</td>
           <td class="py-2 px-2 text-center font-mono font-bold text-sky-300 whitespace-nowrap">${p.assists || 0}</td>
           <td class="py-2 px-2 text-center font-mono font-bold text-amber-300 whitespace-nowrap">${p.yellowCards || 0}</td>
@@ -3411,7 +3813,13 @@
       const selLabel = document.getElementById('selection-status-label');
       const clearBtn = document.getElementById('btn-clear-tap-selection');
       if (!canEditMatch()) {
-        selLabel.textContent = flowStage === 'FT' ? '試合終了（閲覧・保存可能）' : '閲覧・リアルタイム追従中';
+        if (isFinalized) {
+          selLabel.textContent = '最終確定済み（イベント編集ロック・保存/スタッツ編集可能）';
+        } else if (flowStage === 'FT') {
+          selLabel.textContent = 'FT最終確認中（修正・最終確定可能）';
+        } else {
+          selLabel.textContent = '閲覧・リアルタイム追従中';
+        }
         clearBtn.classList.add('hidden');
         return;
       }
@@ -3423,7 +3831,7 @@
         selLabel.textContent = `選択中: 空き枠 (${selectedEmptySlotPos})（投入するサブをタップ）`;
         clearBtn.classList.remove('hidden');
       } else {
-        selLabel.textContent = '選択中: なし';
+        selLabel.textContent = flowStage === 'FT' ? '選択中: なし（FT最終確認・修正可能）' : '選択中: なし';
         clearBtn.classList.add('hidden');
       }
     }
@@ -3431,6 +3839,7 @@
     function renderAllMatchViews() {
       rebuildFormationSelectOptions();
       updateSelectionHintLabel();
+      updateMaxMatchMinutesSummary();
       renderPitchBoard();
       renderSideWindows();
       renderPlayerMinutesTable();
@@ -3472,6 +3881,8 @@
           halfDuration: getHalfSettingMinutes(),
           system: currentSystem,
           flowStage,
+          isFinalized,
+          finalizedAt,
           addedTimeH1,
           addedTimeH2,
           etHalfMinutes,
@@ -3510,7 +3921,7 @@
         appendAuditLog(
           idx >= 0 ? 'UPDATE' : 'CREATE',
           payload.matchId,
-          `${payload.matchDate || ''} ${payload.teamCategory} vs ${payload.opponent || '未定'} (${scores.totalLucero}-${scores.totalOpp}) ライブ記録保存`,
+          `${payload.matchDate || ''} ${payload.teamCategory} vs ${payload.opponent || '未定'} (${scores.totalLucero}-${scores.totalOpp}) ${isFinalized ? '[最終確定]' : '[FT確認]'} 記録保存`,
           payload
         );
 
@@ -3523,6 +3934,7 @@
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({
                 action: 'saveMatchRecord',
+                finalize: Boolean(isFinalized),
                 user: currentSession,
                 ...payload,
                 data: payload
