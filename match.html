@@ -61,8 +61,8 @@
         ログアウト
       </button>
 
-      <a id="link-to-prep" href="prep.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark hover:opacity-95 transition shadow">
-        ← 前日準備へ
+      <a href="top.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-lucero-gold text-lucero-dark hover:opacity-95 transition shadow">
+        ← トップページへ
       </a>
     </div>
   </header>
@@ -491,8 +491,8 @@
 
     <!-- アクションフッター -->
     <div class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-8">
-      <a id="footer-to-prep" href="prep.html" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-lucero-accent border border-lucero-gold/50 text-xs sm:text-sm font-bold text-lucero-gold hover:bg-lucero-gold/15 transition">
-        ← 前日準備ページへ戻る
+      <a href="top.html" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-lucero-accent border border-lucero-gold/50 text-xs sm:text-sm font-bold text-lucero-gold hover:bg-lucero-gold/15 transition">
+        ← トップページへ戻る
       </a>
 
       <div class="flex flex-wrap items-center gap-2.5">
@@ -2586,10 +2586,6 @@
 
       currentSystem = normalizeSystemCode(found.system);
       rebuildFormationSelectOptions();
-
-      const prepLink = `prep.html?prepId=${encodeURIComponent(found.prepId)}`;
-      document.getElementById('link-to-prep').href = prepLink;
-      document.getElementById('footer-to-prep').href = prepLink;
 
       const existing = getAllMatchRecords().find((m) => m.prepId === found.prepId || m.matchId === `MATCH-${found.prepId}`);
       let remoteMatch = null;
