@@ -1038,6 +1038,12 @@
     let isLiveSyncing = false;
     let isPullingRemote = false;
 
+    function toBoolStrict(val) {
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'string') return val.trim().toLowerCase() === 'true';
+      return Boolean(val);
+    }
+
     function markLocalMutation() {
       lastLocalMutationMs = Date.now();
     }
@@ -1155,6 +1161,7 @@
       const usedSlots = new Set();
 
       playersList.forEach((p) => {
+        p.onPitch = toBoolStrict(p.onPitch);
         if (p.onPitch && p.pos && slotPosList.includes(p.pos) && !usedSlots.has(p.pos)) {
           usedSlots.add(p.pos);
         }
@@ -1163,7 +1170,8 @@
       let cursor = 0;
       playersList.forEach((p) => {
         if (p.onPitch) {
-          if (!p.pos || !slotPosList.includes(p.pos) || (usedSlots.has(p.pos) && playersList.filter((x) => x.onPitch && x.pos === p.pos).length > 1)) {
+          const dupCount = playersList.filter((x) => toBoolStrict(x.onPitch) && x.pos === p.pos).length;
+          if (!p.pos || !slotPosList.includes(p.pos) || dupCount > 1) {
             while (cursor < slotPosList.length && usedSlots.has(slotPosList[cursor])) {
               cursor++;
             }
@@ -1178,7 +1186,67 @@
       return playersList;
     }
 
-    function buildMatchPlayersFromPrepAndRecord(prepObj, existingPlayers = [], systemCode = currentSystem) {
+    /**
+     * 交代履歴（substitutions）から、OUT選手のポジションと最新のIN選手を照合し、
+     * リロードや外部データ復元時にIN選手がベンチへ巻き戻るのを防ぐ。
+     */
+    function reconcilePlayersWithSubstitutions(playersList, subsList, systemCode = currentSystem) {
+      if (!Array.isArray(playersList) || playersList.length === 0) return playersList;
+      const subs = Array.isArray(subsList) ? subsList : [];
+      if (subs.length === 0) return ensurePlayersHaveFixedSlotPos(playersList, systemCode);
+
+      const templateRows = FORMATION_TEMPLATES[systemCode] || FORMATION_TEMPLATES['4-3-3'];
+      const slotPosList = templateRows.flat();
+
+      // 交代履歴は新しいものが先頭（unshift）に入っている想定なので古い順（時系列順）に走査
+      const chronologicalSubs = [...subs].reverse();
+
+      chronologicalSubs.forEach((sub) => {
+        if (!sub) return;
+        const outId = String(sub.outPlayerId || '').trim();
+        const inId = String(sub.inPlayerId || '').trim();
+
+        const outPlayer = outId
+          ? playersList.find((p) => String(p.playerId || '').trim() === outId)
+          : null;
+        const inPlayer = inId
+          ? playersList.find((p) => String(p.playerId || '').trim() === inId)
+          : null;
+
+        const inheritedPos = (outPlayer && outPlayer.pos && outPlayer.pos !== 'SUB')
+          ? outPlayer.pos
+          : (inPlayer && inPlayer.pos && inPlayer.pos !== 'SUB' && slotPosList.includes(inPlayer.pos)
+            ? inPlayer.pos
+            : null);
+
+        if (outPlayer && outPlayer.group !== 'expelled') {
+          outPlayer.onPitch = false;
+          outPlayer.enteredMinute = null;
+          outPlayer.group = 'subbed-out';
+        }
+
+        if (inPlayer && inPlayer.group !== 'expelled') {
+          // その後さらに交代退場していない限りピッチ上にいるはず
+          const laterSubbedOut = subs.some(
+            (s) => s !== sub && String(s.outPlayerId || '').trim() === inId && Number(s.minute || 0) >= Number(sub.minute || 0)
+          );
+          if (!laterSubbedOut) {
+            inPlayer.onPitch = true;
+            inPlayer.group = 'starter';
+            if (inPlayer.enteredMinute === null || inPlayer.enteredMinute === undefined) {
+              inPlayer.enteredMinute = Number(sub.minute ?? 0);
+            }
+            if (inheritedPos) {
+              inPlayer.pos = inheritedPos;
+            }
+          }
+        }
+      });
+
+      return ensurePlayersHaveFixedSlotPos(playersList, systemCode);
+    }
+
+    function buildMatchPlayersFromPrepAndRecord(prepObj, existingPlayers = [], systemCode = currentSystem, subsList = []) {
       const lineup = extractPrepLineupArray(prepObj);
       const existingList = Array.isArray(existingPlayers) ? existingPlayers : [];
       const templateRows = FORMATION_TEMPLATES[systemCode] || FORMATION_TEMPLATES['4-3-3'];
@@ -1210,11 +1278,13 @@
         return existingList[idx] || null;
       };
 
+      const hasExistingMatchState = existingList.length > 0;
       let starterCursor = 0;
+
       const built = lineup.map((p, idx) => {
         const rawGroup = p.group || p.roleGroup || p.category || '';
-        const normalizedGroup = normalizePrepGroup(rawGroup, Boolean(p.onPitch));
-        const isStarter = normalizedGroup === 'starter';
+        const normalizedPrepGroup = normalizePrepGroup(rawGroup, toBoolStrict(p.onPitch));
+        const isPrepStarter = normalizedPrepGroup === 'starter';
         const numberVal = p.number ?? p.jerseyNumber ?? p.no ?? (idx + 1);
         const nameVal = p.name || p.playerName || `選手${idx + 1}`;
         const rawPosVal = p.pos || p.position || '';
@@ -1224,9 +1294,27 @@
 
         const prev = findExistingPlayer(p, idx);
         if (prev) {
-          const prevStatusLocked = prev.group === 'expelled' || prev.group === 'subbed-out';
-          const nextGroup = prevStatusLocked ? prev.group : normalizedGroup;
-          const nextOnPitch = prevStatusLocked ? false : isStarter;
+          const prevGroup = String(prev.group || '').trim();
+          const prevOnPitch = toBoolStrict(prev.onPitch);
+
+          let nextGroup = prevGroup || normalizedPrepGroup;
+          let nextOnPitch = prevOnPitch;
+
+          if (prevGroup === 'expelled' || prevGroup === 'subbed-out') {
+            nextGroup = prevGroup;
+            nextOnPitch = false;
+          } else if (prevOnPitch || prevGroup === 'starter') {
+            // 当日記録でピッチ出場中（交代IN含む）の選手は前日準備の bench で上書きしない
+            nextGroup = 'starter';
+            nextOnPitch = true;
+          } else if (prevGroup === 'bench' || prevGroup === 'out-match') {
+            nextGroup = prevGroup;
+            nextOnPitch = false;
+          } else {
+            nextGroup = normalizedPrepGroup;
+            nextOnPitch = isPrepStarter;
+          }
+
           let resolvedPos = prev.pos || rawPosVal || (nextOnPitch ? (slotPosList[starterCursor] || 'MF') : 'SUB');
           if (nextOnPitch) starterCursor++;
 
@@ -1245,7 +1333,7 @@
             manualMinutesOverride: prev.manualMinutesOverride !== undefined && prev.manualMinutesOverride !== null
               ? Number(prev.manualMinutesOverride)
               : null,
-            expelledMinute: prev.group === 'expelled' ? (prev.expelledMinute ?? 0) : null,
+            expelledMinute: prevGroup === 'expelled' ? (prev.expelledMinute ?? 0) : null,
             goals: Number(prev.goals || 0),
             assists: Number(prev.assists || 0),
             yellowCards: Number(prev.yellowCards || 0),
@@ -1253,8 +1341,9 @@
           };
         }
 
-        let initPos = rawPosVal || (isStarter ? (slotPosList[starterCursor] || 'MF') : 'SUB');
-        if (isStarter) starterCursor++;
+        let initPos = rawPosVal || (!hasExistingMatchState && isPrepStarter ? (slotPosList[starterCursor] || 'MF') : 'SUB');
+        const initOnPitch = !hasExistingMatchState && isPrepStarter;
+        if (initOnPitch) starterCursor++;
 
         return {
           playerId: idVal,
@@ -1263,9 +1352,9 @@
           pos: initPos,
           grade: gradeVal,
           defaultTeam: teamVal,
-          group: normalizedGroup,
-          onPitch: isStarter,
-          enteredMinute: isStarter ? 0 : null,
+          group: hasExistingMatchState ? 'bench' : normalizedPrepGroup,
+          onPitch: initOnPitch,
+          enteredMinute: initOnPitch ? 0 : null,
           accumulatedMinutes: 0,
           manualMinutesOverride: null,
           expelledMinute: null,
@@ -1276,7 +1365,8 @@
         };
       });
 
-      return ensurePlayersHaveFixedSlotPos(built, systemCode);
+      const reconciled = reconcilePlayersWithSubstitutions(built, subsList, systemCode);
+      return ensurePlayersHaveFixedSlotPos(reconciled, systemCode);
     }
 
     function getMatchApiUrl() {
@@ -1553,7 +1643,7 @@
       tiebreakerChoice = remote.tiebreakerChoice || '';
       elapsedSeconds = Number(remote.elapsedSeconds ?? (Number(remote.currentMinute || 0) * 60)) || 0;
       flowStage = remote.flowStage || 'PRE';
-      isFinalized = Boolean(remote.isFinalized);
+      isFinalized = toBoolStrict(remote.isFinalized);
       finalizedAt = remote.finalizedAt || '';
       addedTimeH1 = Number(remote.addedTimeH1 || 0);
       addedTimeH2 = Number(remote.addedTimeH2 || 0);
@@ -1562,10 +1652,12 @@
       pkAttempts = Array.isArray(remote.pkAttempts) ? remote.pkAttempts : [];
 
       const latestPrep = getAllPreps().find((p) => p.prepId === (remote.prepId || activePrepData?.prepId)) || activePrepData;
+      const basePlayers = (Array.isArray(remote.players) && remote.players.length > 0) ? remote.players : matchPlayers;
+
       if (latestPrep && extractPrepLineupArray(latestPrep).length > 0) {
-        matchPlayers = buildMatchPlayersFromPrepAndRecord(latestPrep, remote.players || matchPlayers, currentSystem);
-      } else if (Array.isArray(remote.players) && remote.players.length > 0) {
-        matchPlayers = ensurePlayersHaveFixedSlotPos(remote.players, currentSystem);
+        matchPlayers = buildMatchPlayersFromPrepAndRecord(latestPrep, basePlayers, currentSystem, substitutions);
+      } else if (Array.isArray(basePlayers) && basePlayers.length > 0) {
+        matchPlayers = reconcilePlayersWithSubstitutions(basePlayers, substitutions, currentSystem);
       }
 
       const sc = remote.scores || {};
@@ -1779,6 +1871,7 @@
         const scores = getScoresState();
         const livePlayers = matchPlayers.map((p) => ({
           ...p,
+          onPitch: toBoolStrict(p.onPitch),
           playedMinutes: computePlayerLiveMinutes(p)
         }));
 
@@ -2139,7 +2232,7 @@
           p.expelledMinute = Math.min(finalMin, Math.max(0, Number(p.expelledMinute)));
         }
 
-        if (p.onPitch) {
+        if (toBoolStrict(p.onPitch)) {
           const safeEntered = Math.min(finalMin, Math.max(0, Number(p.enteredMinute ?? 0)));
           const span = Math.max(0, Number((finalMin - safeEntered).toFixed(1)));
           p.accumulatedMinutes = Math.min(finalMin, Number(((p.accumulatedMinutes || 0) + span).toFixed(1)));
@@ -2601,17 +2694,12 @@
 
       if (sourceRecord) {
         currentSystem = normalizeSystemCode(sourceRecord.system || currentSystem);
-      }
-
-      matchPlayers = buildMatchPlayersFromPrepAndRecord(found, sourceRecord?.players || [], currentSystem);
-
-      if (sourceRecord) {
         substitutions = Array.isArray(sourceRecord.substitutions) ? sourceRecord.substitutions : [];
         matchEvents = Array.isArray(sourceRecord.events) ? sourceRecord.events : [];
         tiebreakerChoice = sourceRecord.tiebreakerChoice || '';
         elapsedSeconds = Number(sourceRecord.elapsedSeconds ?? (Number(sourceRecord.currentMinute || 0) * 60)) || 0;
         flowStage = sourceRecord.flowStage || 'PRE';
-        isFinalized = Boolean(sourceRecord.isFinalized);
+        isFinalized = toBoolStrict(sourceRecord.isFinalized);
         finalizedAt = sourceRecord.finalizedAt || '';
         addedTimeH1 = Number(sourceRecord.addedTimeH1 || 0);
         addedTimeH2 = Number(sourceRecord.addedTimeH2 || 0);
@@ -2658,6 +2746,9 @@
         currentOperatorName = currentSession?.name || '不明';
       }
 
+      const candidatePlayers = sourceRecord?.players || existing?.players || [];
+      matchPlayers = buildMatchPlayersFromPrepAndRecord(found, candidatePlayers, currentSystem, substitutions);
+
       const activeClockStages = ['1ST', '2ND', 'ET_1', 'ET_2'];
       const isActiveClockStage = activeClockStages.includes(flowStage) && !isFinalized;
 
@@ -2698,7 +2789,7 @@
     }
 
     function adjustFormationForPitchCount() {
-      const pitchCount = matchPlayers.filter((p) => p.onPitch).length;
+      const pitchCount = matchPlayers.filter((p) => toBoolStrict(p.onPitch)).length;
       const candidates = FORMATIONS_BY_COUNT[pitchCount];
       if (candidates && candidates.length > 0) {
         if (!candidates.includes(currentSystem)) {
@@ -2713,7 +2804,7 @@
 
     function rebuildFormationSelectOptions() {
       const select = document.getElementById('formation-select');
-      const pitchCount = matchPlayers.filter((p) => p.onPitch).length;
+      const pitchCount = matchPlayers.filter((p) => toBoolStrict(p.onPitch)).length;
       const countOptions = FORMATIONS_BY_COUNT[pitchCount];
 
       const options = countOptions
@@ -2739,7 +2830,7 @@
     }
 
     function reassignSlotsFromCurrentSystem() {
-      const onPitchPlayers = matchPlayers.filter((p) => p.onPitch);
+      const onPitchPlayers = matchPlayers.filter((p) => toBoolStrict(p.onPitch));
       const slotPosList = (FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3']).flat();
       onPitchPlayers.forEach((p, idx) => {
         if (slotPosList[idx]) {
@@ -2780,7 +2871,7 @@
 
       if (selectedPlayerIndex !== null && matchPlayers[selectedPlayerIndex]) {
         const selP = matchPlayers[selectedPlayerIndex];
-        if (!selP.onPitch && selP.group === 'bench') {
+        if (!toBoolStrict(selP.onPitch) && selP.group === 'bench') {
           pendingSubPair = {
             outIdx: null,
             inIdx: selectedPlayerIndex,
@@ -2792,7 +2883,7 @@
           openSubConfirmModal();
           return;
         }
-        if (selP.onPitch) {
+        if (toBoolStrict(selP.onPitch)) {
           markLocalMutation();
           selP.pos = slotPos;
           selectedPlayerIndex = null;
@@ -2817,7 +2908,9 @@
         return;
       }
 
-      if (selectedEmptySlotPos && !p.onPitch && p.group === 'bench') {
+      const pOnPitch = toBoolStrict(p.onPitch);
+
+      if (selectedEmptySlotPos && !pOnPitch && p.group === 'bench') {
         const targetPos = selectedEmptySlotPos;
         selectedEmptySlotPos = null;
         selectedPlayerIndex = null;
@@ -2847,8 +2940,10 @@
 
       const first = matchPlayers[selectedPlayerIndex];
       const second = matchPlayers[idx];
+      const firstOnPitch = toBoolStrict(first.onPitch);
+      const secondOnPitch = toBoolStrict(second.onPitch);
 
-      if (first.onPitch && !second.onPitch && second.group === 'bench') {
+      if (firstOnPitch && !secondOnPitch && second.group === 'bench') {
         pendingSubPair = { outIdx: selectedPlayerIndex, inIdx: idx, targetSlotPos: first.pos || 'MF' };
         selectedPlayerIndex = null;
         selectedEmptySlotPos = null;
@@ -2856,7 +2951,7 @@
         openSubConfirmModal();
         return;
       }
-      if (!first.onPitch && first.group === 'bench' && second.onPitch) {
+      if (!firstOnPitch && first.group === 'bench' && secondOnPitch) {
         pendingSubPair = { outIdx: idx, inIdx: selectedPlayerIndex, targetSlotPos: second.pos || 'MF' };
         selectedPlayerIndex = null;
         selectedEmptySlotPos = null;
@@ -2865,7 +2960,7 @@
         return;
       }
 
-      if (posSwapMode && first.onPitch && second.onPitch) {
+      if (posSwapMode && firstOnPitch && secondOnPitch) {
         markLocalMutation();
         swapPitchPositions(selectedPlayerIndex, idx);
         selectedPlayerIndex = null;
@@ -2959,7 +3054,7 @@
 
     function expelPlayerAtMinute(player, expulsionMinute) {
       const cutMin = Math.max(0, Number(expulsionMinute || 0));
-      if (player.onPitch && player.enteredMinute !== null && player.enteredMinute !== undefined) {
+      if (toBoolStrict(player.onPitch) && player.enteredMinute !== null && player.enteredMinute !== undefined) {
         const startMin = Number(player.enteredMinute);
         const span = Math.max(0, Number((cutMin - startMin).toFixed(1)));
         player.accumulatedMinutes = Number(((player.accumulatedMinutes || 0) + span).toFixed(1));
@@ -3002,7 +3097,7 @@
 
     function computeCalculatedPlayerMinutes(player) {
       const base = Number(player.accumulatedMinutes || 0);
-      if (player.onPitch && player.enteredMinute !== null && player.enteredMinute !== undefined) {
+      if (toBoolStrict(player.onPitch) && player.enteredMinute !== null && player.enteredMinute !== undefined) {
         const nowMin = getCurrentElapsedMinutesFloat();
         const activeSpan = Math.max(0, Number((nowMin - Number(player.enteredMinute)).toFixed(1)));
         return Number((base + activeSpan).toFixed(1));
@@ -3017,10 +3112,6 @@
       return computeCalculatedPlayerMinutes(player);
     }
 
-    /**
-     * 交代で出入りした選手同士（OUT×IN）の連結グループを抽出し、
-     * 実際の試合時間（maxMatchMinutes）を超えないか検証する
-     */
     function buildSubstitutionGroups() {
       const parent = new Map();
       const find = (x) => {
@@ -3143,7 +3234,7 @@
       matchPlayers.forEach((p) => {
         const currentVal = computePlayerLiveMinutes(p);
         let stateText = '帯同';
-        if (p.onPitch) stateText = `出場中(${p.pos || '-'})`;
+        if (toBoolStrict(p.onPitch)) stateText = `出場中(${p.pos || '-'})`;
         else if (p.group === 'expelled') stateText = `退場(${p.expelledMinute ?? '-'}分)`;
         else if (p.group === 'subbed-out') stateText = '交代退場';
         else if (p.group === 'bench') stateText = 'サブ';
@@ -3259,12 +3350,12 @@
 
       const candidateEntries = matchPlayers
         .map((p, idx) => ({ p, idx }))
-        .filter(({ p }) => p.onPitch || flowStage === 'FT');
+        .filter(({ p }) => toBoolStrict(p.onPitch) || flowStage === 'FT');
 
       candidateEntries.forEach(({ p, idx }) => {
         const opt = document.createElement('option');
         opt.value = `PLAYER:${idx}`;
-        opt.textContent = `#${p.number} ${p.name} (${p.onPitch ? (p.pos || '出場中') : '登録メンバー'})`;
+        opt.textContent = `#${p.number} ${p.name} (${toBoolStrict(p.onPitch) ? (p.pos || '出場中') : '登録メンバー'})`;
         scorerSel.appendChild(opt);
       });
 
@@ -3281,7 +3372,7 @@
       candidateEntries.forEach(({ p, idx }) => {
         const opt = document.createElement('option');
         opt.value = `PLAYER:${idx}`;
-        opt.textContent = `#${p.number} ${p.name} (${p.onPitch ? (p.pos || '出場中') : '登録メンバー'})`;
+        opt.textContent = `#${p.number} ${p.name} (${toBoolStrict(p.onPitch) ? (p.pos || '出場中') : '登録メンバー'})`;
         assisterSel.appendChild(opt);
       });
 
@@ -3386,7 +3477,7 @@
         if (p.group === 'expelled') return;
         const opt = document.createElement('option');
         opt.value = String(idx);
-        opt.textContent = `#${p.number} ${p.name}${p.onPitch ? ' [出場中]' : ''} (黄:${p.yellowCards || 0})`;
+        opt.textContent = `#${p.number} ${p.name}${toBoolStrict(p.onPitch) ? ' [出場中]' : ''} (黄:${p.yellowCards || 0})`;
         sel.appendChild(opt);
       });
 
@@ -3556,7 +3647,7 @@
 
       ensurePlayersHaveFixedSlotPos(matchPlayers, currentSystem);
       const templateRows = FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3'];
-      const onPitchList = matchPlayers.filter((p) => p.onPitch);
+      const onPitchList = matchPlayers.filter((p) => toBoolStrict(p.onPitch));
       const assignedPlayerIds = new Set();
 
       templateRows.forEach((rowPositions) => {
@@ -3638,12 +3729,12 @@
       subbedOutContainer.innerHTML = '';
       outMatchContainer.innerHTML = '';
 
-      const subList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => !p.onPitch && p.group === 'bench');
+      const subList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => !toBoolStrict(p.onPitch) && p.group === 'bench');
       const expelledList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => p.group === 'expelled');
       const subbedOutList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => p.group === 'subbed-out');
       const outMatchList = matchPlayers.map((p, idx) => ({ p, idx })).filter(({ p }) => p.group === 'out-match');
 
-      document.getElementById('on-pitch-count').textContent = String(matchPlayers.filter((p) => p.onPitch).length);
+      document.getElementById('on-pitch-count').textContent = String(matchPlayers.filter((p) => toBoolStrict(p.onPitch)).length);
       document.getElementById('sub-window-count').textContent = `${subList.length}名`;
       document.getElementById('expelled-count').textContent = `${expelledList.length}名`;
       document.getElementById('subbed-out-count').textContent = `${subbedOutList.length}名`;
@@ -3731,9 +3822,10 @@
 
       matchPlayers.forEach((p) => {
         const liveMin = computePlayerLiveMinutes(p);
+        const pOnPitch = toBoolStrict(p.onPitch);
         const isManual = p.manualMinutesOverride !== undefined && p.manualMinutesOverride !== null && Number.isFinite(Number(p.manualMinutesOverride));
         let frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-slate-700 text-slate-400 whitespace-nowrap">帯同</span>';
-        if (p.onPitch) {
+        if (pOnPitch) {
           frameBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">出場中(${p.pos || '-'})</span>`;
         } else if (p.group === 'expelled') {
           frameBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-red-500/20 text-red-300 border border-red-500/40 whitespace-nowrap">退場(${p.expelledMinute ?? '-'}分)</span>`;
@@ -3744,7 +3836,7 @@
         }
 
         const tr = document.createElement('tr');
-        tr.className = p.onPitch ? 'bg-lucero-gold/10' : '';
+        tr.className = pOnPitch ? 'bg-lucero-gold/10' : '';
         tr.innerHTML = `
           <td class="py-2 px-2.5 sm:px-3 font-mono font-bold text-lucero-gold whitespace-nowrap">#${p.number}</td>
           <td class="py-2 px-2.5 sm:px-3 font-bold text-slate-100 whitespace-nowrap">${p.name}</td>
@@ -3857,11 +3949,14 @@
         markLocalMutation();
         stopLivePollingSync();
 
+        ensurePlayersHaveFixedSlotPos(matchPlayers, currentSystem);
+
         const currentSec = getCurrentElapsedSeconds();
         const scores = getScoresState();
         const nowIso = new Date().toISOString();
         const finalizedPlayers = matchPlayers.map((p) => ({
           ...p,
+          onPitch: toBoolStrict(p.onPitch),
           playedMinutes: computePlayerLiveMinutes(p)
         }));
 
