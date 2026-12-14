@@ -359,7 +359,7 @@
             </span>
           </div>
           <p class="text-[11px] sm:text-xs text-amber-200/85">
-            出場中同士をタップでポジション入替／出場中とサブをタップで選手交代（確認画面あり）
+            出場中同士をタップでポジション入替／出場中・空き枠とサブをタップで選手交代（確認画面あり）
           </p>
         </div>
 
@@ -402,7 +402,7 @@
               <h3 class="text-xs sm:text-sm font-extrabold text-lucero-gold">サブメンバー（交代可能）</h3>
               <span id="sub-window-count" class="text-xs font-mono text-lucero-goldBright">0名</span>
             </div>
-            <p class="text-[11px] text-slate-400">タップして交代相手を選択できます。</p>
+            <p class="text-[11px] text-slate-400">タップして交代相手または空き枠を選択できます。</p>
             <div id="sub-list-container" class="space-y-2 max-h-[210px] overflow-y-auto pr-0.5"></div>
           </div>
 
@@ -636,7 +636,7 @@
         </div>
       </div>
 
-      <p class="text-xs text-amber-200/80">
+      <p id="sub-confirm-note" class="text-xs text-amber-200/80">
         ※ 交代するとOUT選手は「交代退場」枠へ移動し、再出場できなくなります。
       </p>
 
@@ -902,6 +902,7 @@
     let currentOperatorName = '';
     let currentOperatorId = '';
     let lastKnownRemoteUpdatedAt = '';
+    let lastLocalMutationMs = 0;
     let pendingConflictMatch = null;
     let pendingConflictCallback = null;
 
@@ -915,6 +916,7 @@
 
     const posSwapMode = true;
     let selectedPlayerIndex = null;
+    let selectedEmptySlotPos = null;
     let pendingSubPair = null;
 
     // 実時間（壁時計）基準タイマー用変数
@@ -929,6 +931,14 @@
     let liveFollowIntervalId = null;
     let isLiveSyncing = false;
     let isPullingRemote = false;
+
+    function markLocalMutation() {
+      lastLocalMutationMs = Date.now();
+    }
+
+    function isInRecentLocalMutationGrace(windowMs = 4500) {
+      return lastLocalMutationMs > 0 && (Date.now() - lastLocalMutationMs) < windowMs;
+    }
 
     function getJstTodayDateString() {
       const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -1033,13 +1043,44 @@
       return Array.isArray(prepObj.lineupJson) ? prepObj.lineupJson : [];
     }
 
+    function ensurePlayersHaveFixedSlotPos(playersList, systemCode = currentSystem) {
+      const templateRows = FORMATION_TEMPLATES[systemCode] || FORMATION_TEMPLATES['4-3-3'];
+      const slotPosList = templateRows.flat();
+      const usedSlots = new Set();
+
+      playersList.forEach((p) => {
+        if (p.onPitch && p.pos && slotPosList.includes(p.pos) && !usedSlots.has(p.pos)) {
+          usedSlots.add(p.pos);
+        }
+      });
+
+      let cursor = 0;
+      playersList.forEach((p) => {
+        if (p.onPitch) {
+          if (!p.pos || !slotPosList.includes(p.pos) || (usedSlots.has(p.pos) && playersList.filter((x) => x.onPitch && x.pos === p.pos).length > 1)) {
+            while (cursor < slotPosList.length && usedSlots.has(slotPosList[cursor])) {
+              cursor++;
+            }
+            const nextPos = slotPosList[cursor] || p.pos || 'MF';
+            p.pos = nextPos;
+            usedSlots.add(nextPos);
+            cursor++;
+          }
+        }
+      });
+
+      return playersList;
+    }
+
     /**
      * Prepで編集されたメンバーリスト（lineupJson等）を最優先で反映しつつ、
-     * 既存の試合記録（players）にあるライブ実績・出場時間・状態を引き継ぐ
+     * 既存の試合記録（players）にあるライブ実績・出場時間・状態・固定ポジション枠を引き継ぐ
      */
-    function buildMatchPlayersFromPrepAndRecord(prepObj, existingPlayers = []) {
+    function buildMatchPlayersFromPrepAndRecord(prepObj, existingPlayers = [], systemCode = currentSystem) {
       const lineup = extractPrepLineupArray(prepObj);
       const existingList = Array.isArray(existingPlayers) ? existingPlayers : [];
+      const templateRows = FORMATION_TEMPLATES[systemCode] || FORMATION_TEMPLATES['4-3-3'];
+      const slotPosList = templateRows.flat();
 
       const findExistingPlayer = (candidate, idx) => {
         const cid = String(candidate.playerId || candidate.id || '').trim();
@@ -1067,13 +1108,14 @@
         return existingList[idx] || null;
       };
 
-      return lineup.map((p, idx) => {
+      let starterCursor = 0;
+      const built = lineup.map((p, idx) => {
         const rawGroup = p.group || p.roleGroup || p.category || '';
         const normalizedGroup = normalizePrepGroup(rawGroup, Boolean(p.onPitch));
         const isStarter = normalizedGroup === 'starter';
         const numberVal = p.number ?? p.jerseyNumber ?? p.no ?? (idx + 1);
         const nameVal = p.name || p.playerName || `選手${idx + 1}`;
-        const posVal = p.pos || p.position || (isStarter ? 'MF' : 'SUB');
+        const rawPosVal = p.pos || p.position || '';
         const gradeVal = p.grade || p.playerGrade || '';
         const teamVal = p.defaultTeam || p.team || '';
         const idVal = p.playerId || p.id || `P-${idx + 1}`;
@@ -1083,13 +1125,15 @@
           const prevStatusLocked = prev.group === 'expelled' || prev.group === 'subbed-out';
           const nextGroup = prevStatusLocked ? prev.group : normalizedGroup;
           const nextOnPitch = prevStatusLocked ? false : isStarter;
+          let resolvedPos = prev.pos || rawPosVal || (nextOnPitch ? (slotPosList[starterCursor] || 'MF') : 'SUB');
+          if (nextOnPitch) starterCursor++;
 
           return {
             ...prev,
             playerId: idVal,
             number: numberVal,
             name: nameVal,
-            pos: posVal || prev.pos || 'MF',
+            pos: resolvedPos,
             grade: gradeVal,
             defaultTeam: teamVal,
             group: nextGroup,
@@ -1104,11 +1148,14 @@
           };
         }
 
+        let initPos = rawPosVal || (isStarter ? (slotPosList[starterCursor] || 'MF') : 'SUB');
+        if (isStarter) starterCursor++;
+
         return {
           playerId: idVal,
           number: numberVal,
           name: nameVal,
-          pos: posVal,
+          pos: initPos,
           grade: gradeVal,
           defaultTeam: teamVal,
           group: normalizedGroup,
@@ -1122,6 +1169,8 @@
           redCards: 0
         };
       });
+
+      return ensurePlayersHaveFixedSlotPos(built, systemCode);
     }
 
     function getMatchApiUrl() {
@@ -1147,6 +1196,7 @@
         alert('ログイン情報が確認できません。');
         return;
       }
+      markLocalMutation();
       hasControlRight = true;
       currentOperatorId = currentSession?.userId || 'UNKNOWN';
       currentOperatorName = currentSession?.name || '不明';
@@ -1299,6 +1349,7 @@
 
       stopClockTimer();
       selectedPlayerIndex = null;
+      selectedEmptySlotPos = null;
 
       if (remote.system) {
         currentSystem = normalizeSystemCode(remote.system);
@@ -1316,9 +1367,9 @@
 
       const latestPrep = getAllPreps().find((p) => p.prepId === (remote.prepId || activePrepData?.prepId)) || activePrepData;
       if (latestPrep && extractPrepLineupArray(latestPrep).length > 0) {
-        matchPlayers = buildMatchPlayersFromPrepAndRecord(latestPrep, remote.players || matchPlayers);
+        matchPlayers = buildMatchPlayersFromPrepAndRecord(latestPrep, remote.players || matchPlayers, currentSystem);
       } else if (Array.isArray(remote.players) && remote.players.length > 0) {
-        matchPlayers = remote.players;
+        matchPlayers = ensurePlayersHaveFixedSlotPos(remote.players, currentSystem);
       }
 
       const sc = remote.scores || {};
@@ -1467,6 +1518,10 @@
 
     async function pullLatestLiveState(showToast = false) {
       if (!activePrepData || isPullingRemote) return;
+      if (!showToast && hasControlRight && (isLiveSyncing || isInRecentLocalMutationGrace(5000))) {
+        return;
+      }
+
       isPullingRemote = true;
       try {
         const remote = await fetchRemoteMatchSnapshot();
@@ -1478,15 +1533,13 @@
         const remoteMs = remote.updatedAt ? new Date(remote.updatedAt).getTime() : 0;
         const localMs = lastKnownRemoteUpdatedAt ? new Date(lastKnownRemoteUpdatedAt).getTime() : 0;
 
-        if (!hasControlRight || remoteMs >= localMs || showToast) {
+        if (!hasControlRight || remoteMs > localMs + 500 || showToast) {
           applyRemoteMatchState(remote, { takeControl: false });
           const t = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           updateLiveSyncBadge(`最新取得 ${t}`);
           if (showToast) {
             alert('最新の試合状況を反映しました。');
           }
-        } else if (remoteMs > localMs + 1000) {
-          document.getElementById('conflict-alert-pill').classList.remove('hidden');
         }
       } catch (e) {
         console.warn('pullLatestLiveState failed:', e);
@@ -1502,11 +1555,12 @@
       }
       liveFollowIntervalId = window.setInterval(() => {
         if (!activePrepData) return;
+        if (hasControlRight) return;
         const activeStages = ['1ST', '2ND', 'ET_1', 'ET_2', 'PK', 'HT', 'TIE_DEC'];
-        if (!hasControlRight || activeStages.includes(flowStage)) {
+        if (activeStages.includes(flowStage)) {
           pullLatestLiveState(false);
         }
-      }, 6000);
+      }, 7000);
     }
 
     function stopLiveFollowPolling() {
@@ -1517,7 +1571,7 @@
     }
 
     /**
-     * 現在の試合状態・経過時間・スコア・イベント・出場時間を GAS (saveLiveMatch) へ送信
+     * 現在の試合状態・経過時間・スコア・イベント・出場時間・ポジション枠を GAS (saveLiveMatch) へ送信
      */
     async function syncLiveFeed(isFinal = false) {
       const apiUrl = getMatchApiUrl();
@@ -1749,7 +1803,9 @@
       }, 250);
 
       startLivePollingSync();
-      startLiveFollowPolling();
+      if (!hasControlRight) {
+        startLiveFollowPolling();
+      }
     }
 
     function stopClockTimer() {
@@ -1898,6 +1954,7 @@
     }
 
     function confirmAddedTimeAndProceed() {
+      markLocalMutation();
       const atMin = Math.max(0, parseInt(document.getElementById('at-minutes-input').value || '0', 10) || 0);
       const target = pendingEndTarget;
       const calculatedTotalMin = pendingEndBaseTargetMinutes + atMin;
@@ -1935,6 +1992,7 @@
 
     async function handleSingleFlowButton() {
       if (!canOperateClockOrFlow()) return;
+      markLocalMutation();
 
       await checkRemoteConflictBeforeAction(() => {
         if (flowStage === 'PRE') {
@@ -1996,6 +2054,7 @@
 
     function chooseDrawEnd() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       tiebreakerChoice = 'DRAW';
       flowStage = 'FT';
       stopLivePollingSync();
@@ -2023,6 +2082,7 @@
     }
 
     function confirmExtraTimeSetup() {
+      markLocalMutation();
       const mins = Math.max(1, parseInt(document.getElementById('et-half-minutes-input').value || '5', 10) || 5);
       etHalfMinutes = mins;
       tiebreakerChoice = 'ET';
@@ -2045,6 +2105,7 @@
 
     function advanceExtraTimeStage() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       if (flowStage === 'ET_1') {
         stopClockTimer();
         flowStage = 'ET_2';
@@ -2074,6 +2135,7 @@
 
     function openPenaltyShootoutPanel() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       tiebreakerChoice = 'PK';
       flowStage = 'PK';
       stopClockTimer();
@@ -2090,6 +2152,7 @@
 
     function setPkOrder(order) {
       if (!canEditMatch()) return;
+      markLocalMutation();
       pkOrder = order;
       updatePkOrderUi();
       syncLiveFeed(false);
@@ -2122,6 +2185,7 @@
 
     function recordPkAttempt(team, scored) {
       if (!canEditMatch()) return;
+      markLocalMutation();
       pkAttempts.push({ team, scored });
       syncPkScoresFromAttempts();
       renderPkAttempts();
@@ -2131,6 +2195,7 @@
 
     function undoLastPkAttempt() {
       if (!canEditMatch() || pkAttempts.length === 0) return;
+      markLocalMutation();
       pkAttempts.pop();
       syncPkScoresFromAttempts();
       renderPkAttempts();
@@ -2158,6 +2223,7 @@
 
     function finishPenaltyShootout() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       flowStage = 'FT';
       stopLivePollingSync();
       syncFlowUi();
@@ -2287,12 +2353,14 @@
       clockAnchorMs = 0;
       clockAnchorSeconds = 0;
       lastRenderedMinuteBucket = -1;
+      lastLocalMutationMs = 0;
       addedTimeH1 = 0;
       addedTimeH2 = 0;
       flowStage = 'PRE';
       tiebreakerChoice = '';
       pkAttempts = [];
       selectedPlayerIndex = null;
+      selectedEmptySlotPos = null;
       lastKnownRemoteUpdatedAt = '';
       pendingConflictMatch = null;
       pendingConflictCallback = null;
@@ -2334,11 +2402,14 @@
       const remoteMs = remoteMatch?.updatedAt ? new Date(remoteMatch.updatedAt).getTime() : 0;
       const sourceRecord = (remoteMatch && remoteMs >= existingMs) ? remoteMatch : existing;
 
-      // Prepの最新メンバーリストを基準に構築（既存記録がある場合は実績を引き継ぐ）
-      matchPlayers = buildMatchPlayersFromPrepAndRecord(found, sourceRecord?.players || []);
-
       if (sourceRecord) {
         currentSystem = normalizeSystemCode(sourceRecord.system || currentSystem);
+      }
+
+      // Prepの最新メンバーリストを基準に構築（既存記録がある場合は実績・固定ポジション枠を引き継ぐ）
+      matchPlayers = buildMatchPlayersFromPrepAndRecord(found, sourceRecord?.players || [], currentSystem);
+
+      if (sourceRecord) {
         substitutions = Array.isArray(sourceRecord.substitutions) ? sourceRecord.substitutions : [];
         matchEvents = Array.isArray(sourceRecord.events) ? sourceRecord.events : [];
         tiebreakerChoice = sourceRecord.tiebreakerChoice || '';
@@ -2419,7 +2490,7 @@
 
       if (isActiveClockStage) {
         startClockTimer();
-      } else if (flowStage === 'PK' || flowStage === 'TIE_DEC' || flowStage === 'HT' || !hasControlRight) {
+      } else if (!hasControlRight && (flowStage === 'PK' || flowStage === 'TIE_DEC' || flowStage === 'HT')) {
         startLiveFollowPolling();
       }
     }
@@ -2439,7 +2510,7 @@
         currentSystem = '4-3-3';
       }
       rebuildFormationSelectOptions();
-      applyPositionsFromCurrentSystem();
+      ensurePlayersHaveFixedSlotPos(matchPlayers, currentSystem);
     }
 
     function rebuildFormationSelectOptions() {
@@ -2469,7 +2540,7 @@
       select.disabled = !canEditMatch();
     }
 
-    function applyPositionsFromCurrentSystem() {
+    function reassignSlotsFromCurrentSystem() {
       const onPitchPlayers = matchPlayers.filter((p) => p.onPitch);
       const slotPosList = (FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3']).flat();
       onPitchPlayers.forEach((p, idx) => {
@@ -2481,18 +2552,25 @@
 
     function onLiveFormationChange(newSystem) {
       if (!canEditMatch()) return;
+      markLocalMutation();
       currentSystem = normalizeSystemCode(newSystem);
-      applyPositionsFromCurrentSystem();
+      reassignSlotsFromCurrentSystem();
       selectedPlayerIndex = null;
+      selectedEmptySlotPos = null;
       renderAllMatchViews();
       syncLiveFeed(false);
     }
 
     function clearTapSelection() {
       selectedPlayerIndex = null;
+      selectedEmptySlotPos = null;
       renderAllMatchViews();
     }
 
+    /**
+     * ピッチ上の2人の「ポジション枠（slotPos）」を入れ替える
+     * 選手オブジェクトの所属・出場時間・カード・スタッツは選手本人に紐づけたまま枠だけ交換する
+     */
     function swapPitchPositions(idxA, idxB) {
       const pA = matchPlayers[idxA];
       const pB = matchPlayers[idxB];
@@ -2501,40 +2579,39 @@
       const tmpPos = pA.pos;
       pA.pos = pB.pos;
       pB.pos = tmpPos;
+    }
 
-      const tmpFields = {
-        playerId: pA.playerId,
-        number: pA.number,
-        name: pA.name,
-        grade: pA.grade,
-        defaultTeam: pA.defaultTeam,
-        onPitch: pA.onPitch,
-        enteredMinute: pA.enteredMinute,
-        accumulatedMinutes: pA.accumulatedMinutes,
-        expelledMinute: pA.expelledMinute,
-        goals: pA.goals,
-        assists: pA.assists,
-        yellowCards: pA.yellowCards,
-        redCards: pA.redCards
-      };
-      const fieldsB = {
-        playerId: pB.playerId,
-        number: pB.number,
-        name: pB.name,
-        grade: pB.grade,
-        defaultTeam: pB.defaultTeam,
-        onPitch: pB.onPitch,
-        enteredMinute: pB.enteredMinute,
-        accumulatedMinutes: pB.accumulatedMinutes,
-        expelledMinute: pB.expelledMinute,
-        goals: pB.goals,
-        assists: pB.assists,
-        yellowCards: pB.yellowCards,
-        redCards: pB.redCards
-      };
+    function handleEmptySlotTap(slotPos) {
+      if (!canEditMatch()) return;
 
-      Object.assign(pA, fieldsB);
-      Object.assign(pB, tmpFields);
+      if (selectedPlayerIndex !== null && matchPlayers[selectedPlayerIndex]) {
+        const selP = matchPlayers[selectedPlayerIndex];
+        if (!selP.onPitch && selP.group === 'bench') {
+          pendingSubPair = {
+            outIdx: null,
+            inIdx: selectedPlayerIndex,
+            targetSlotPos: slotPos
+          };
+          selectedPlayerIndex = null;
+          selectedEmptySlotPos = null;
+          renderAllMatchViews();
+          openSubConfirmModal();
+          return;
+        }
+        if (selP.onPitch) {
+          markLocalMutation();
+          selP.pos = slotPos;
+          selectedPlayerIndex = null;
+          selectedEmptySlotPos = null;
+          renderAllMatchViews();
+          syncLiveFeed(false);
+          return;
+        }
+      }
+
+      selectedEmptySlotPos = (selectedEmptySlotPos === slotPos) ? null : slotPos;
+      selectedPlayerIndex = null;
+      renderAllMatchViews();
     }
 
     function handlePlayerTap(idx) {
@@ -2546,14 +2623,31 @@
         return;
       }
 
+      // 空き枠を先に選択していた場合、サブ選手タップでその空き枠へ直接投入
+      if (selectedEmptySlotPos && !p.onPitch && p.group === 'bench') {
+        const targetPos = selectedEmptySlotPos;
+        selectedEmptySlotPos = null;
+        selectedPlayerIndex = null;
+        pendingSubPair = {
+          outIdx: null,
+          inIdx: idx,
+          targetSlotPos: targetPos
+        };
+        renderAllMatchViews();
+        openSubConfirmModal();
+        return;
+      }
+
       if (selectedPlayerIndex === null) {
         selectedPlayerIndex = idx;
+        selectedEmptySlotPos = null;
         renderAllMatchViews();
         return;
       }
 
       if (selectedPlayerIndex === idx) {
         selectedPlayerIndex = null;
+        selectedEmptySlotPos = null;
         renderAllMatchViews();
         return;
       }
@@ -2562,42 +2656,55 @@
       const second = matchPlayers[idx];
 
       if (first.onPitch && !second.onPitch && second.group === 'bench') {
-        pendingSubPair = { outIdx: selectedPlayerIndex, inIdx: idx };
+        pendingSubPair = { outIdx: selectedPlayerIndex, inIdx: idx, targetSlotPos: first.pos || 'MF' };
         selectedPlayerIndex = null;
+        selectedEmptySlotPos = null;
         renderAllMatchViews();
         openSubConfirmModal();
         return;
       }
       if (!first.onPitch && first.group === 'bench' && second.onPitch) {
-        pendingSubPair = { outIdx: idx, inIdx: selectedPlayerIndex };
+        pendingSubPair = { outIdx: idx, inIdx: selectedPlayerIndex, targetSlotPos: second.pos || 'MF' };
         selectedPlayerIndex = null;
+        selectedEmptySlotPos = null;
         renderAllMatchViews();
         openSubConfirmModal();
         return;
       }
 
       if (posSwapMode && first.onPitch && second.onPitch) {
+        markLocalMutation();
         swapPitchPositions(selectedPlayerIndex, idx);
         selectedPlayerIndex = null;
+        selectedEmptySlotPos = null;
         renderAllMatchViews();
         syncLiveFeed(false);
         return;
       }
 
       selectedPlayerIndex = idx;
+      selectedEmptySlotPos = null;
       renderAllMatchViews();
     }
 
     function openSubConfirmModal() {
       if (!pendingSubPair) return;
-      const outP = matchPlayers[pendingSubPair.outIdx];
+      const outP = pendingSubPair.outIdx !== null && pendingSubPair.outIdx !== undefined
+        ? matchPlayers[pendingSubPair.outIdx]
+        : null;
       const inP = matchPlayers[pendingSubPair.inIdx];
-      if (!outP || !inP) return;
+      if (!inP) return;
 
       const nowMin = getCurrentElapsedMinutesFloat();
+      const slotText = pendingSubPair.targetSlotPos ? `（${pendingSubPair.targetSlotPos}枠）` : '';
       document.getElementById('modal-sub-minute-label').textContent = `${nowMin}分`;
-      document.getElementById('modal-sub-out-label').textContent = `#${outP.number} ${outP.name}`;
-      document.getElementById('modal-sub-in-label').textContent = `#${inP.number} ${inP.name}`;
+      document.getElementById('modal-sub-out-label').textContent = outP
+        ? `#${outP.number} ${outP.name}`
+        : `空き枠投入 ${slotText}`;
+      document.getElementById('modal-sub-in-label').textContent = `#${inP.number} ${inP.name} ${slotText}`;
+      document.getElementById('sub-confirm-note').textContent = outP
+        ? '※ 交代するとOUT選手は「交代退場」枠へ移動し、再出場できなくなります。'
+        : '※ 空き枠へサブ選手を直接出場させます。';
 
       const modal = document.getElementById('sub-confirm-modal');
       modal.classList.remove('hidden');
@@ -2613,33 +2720,39 @@
 
     function confirmSubModal() {
       if (!pendingSubPair || !canEditMatch()) return;
-      const { outIdx, inIdx } = pendingSubPair;
-      const outP = matchPlayers[outIdx];
+      markLocalMutation();
+
+      const { outIdx, inIdx, targetSlotPos } = pendingSubPair;
+      const outP = outIdx !== null && outIdx !== undefined ? matchPlayers[outIdx] : null;
       const inP = matchPlayers[inIdx];
       const subMin = getCurrentElapsedMinutesFloat();
 
-      if (outP && inP) {
+      const inheritedPos = targetSlotPos || outP?.pos || (inP?.pos && inP.pos !== 'SUB' ? inP.pos : 'MF');
+
+      if (outP) {
         const startMin = outP.enteredMinute ?? 0;
         const span = Math.max(0, Number((subMin - startMin).toFixed(1)));
         outP.accumulatedMinutes = Number(((outP.accumulatedMinutes || 0) + span).toFixed(1));
         outP.onPitch = false;
         outP.enteredMinute = null;
         outP.group = 'subbed-out';
+      }
 
+      if (inP) {
         inP.onPitch = true;
         inP.enteredMinute = subMin;
         inP.group = 'starter';
-        if (!inP.pos || inP.pos === 'SUB') {
-          inP.pos = outP.pos || 'MF';
-        }
+        inP.pos = inheritedPos;
+      }
 
+      if (inP) {
         substitutions.unshift({
           id: `SUB-${Date.now()}`,
           minute: subMin,
           phase: flowStage,
-          outPlayerId: outP.playerId,
-          outNumber: outP.number,
-          outName: outP.name,
+          outPlayerId: outP ? outP.playerId : '',
+          outNumber: outP ? outP.number : '-',
+          outName: outP ? outP.name : `空き枠(${inheritedPos})`,
           inPlayerId: inP.playerId,
           inNumber: inP.number,
           inName: inP.name
@@ -2796,6 +2909,7 @@
 
     function submitGoalModal() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       const scorerVal = document.getElementById('goal-scorer-select').value;
       const assisterVal = document.getElementById('goal-assister-select').value;
       const minute = Math.max(0, parseInt(document.getElementById('goal-minute-input').value || '0', 10) || 0);
@@ -2905,6 +3019,7 @@
 
     function submitCardModal() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       const idx = Number(document.getElementById('card-player-select').value);
       const color = document.getElementById('card-color-value').value;
       const minute = Math.max(0, parseInt(document.getElementById('card-minute-input').value || '0', 10) || 0);
@@ -2958,6 +3073,7 @@
 
     function addConcededGoal() {
       if (!canEditMatch()) return;
+      markLocalMutation();
       const minute = getCurrentElapsedMinutesInt();
       if (flowStage === 'ET_1' || flowStage === 'ET_2') {
         periodScores.etOpp += 1;
@@ -2984,6 +3100,7 @@
 
     function removeMatchEvent(eventId) {
       if (!canEditMatch()) return;
+      markLocalMutation();
       const idx = matchEvents.findIndex((e) => e.id === eventId);
       if (idx < 0) return;
       const evt = matchEvents[idx];
@@ -3032,27 +3149,38 @@
       return [p.grade, p.defaultTeam].filter(Boolean).join('/');
     }
 
+    /**
+     * 各フォーメーション枠（slotPos）に紐づく選手を探して描画する
+     * 配列インデックスではなく slotPos で照合するため、FW交代や途中出場でGKがRSBへズレることはない
+     */
     function renderPitchBoard() {
       const container = document.getElementById('formation-slots-container');
       container.innerHTML = '';
 
+      ensurePlayersHaveFixedSlotPos(matchPlayers, currentSystem);
       const templateRows = FORMATION_TEMPLATES[currentSystem] || FORMATION_TEMPLATES['4-3-3'];
       const onPitchList = matchPlayers.filter((p) => p.onPitch);
-      let cursor = 0;
+      const assignedPlayerIds = new Set();
 
       templateRows.forEach((rowPositions) => {
         const rowDiv = document.createElement('div');
         rowDiv.className = 'flex justify-center items-stretch gap-1 sm:gap-2.5 w-full px-0.5 sm:px-2';
 
         rowPositions.forEach((slotPos) => {
-          const p = onPitchList[cursor] || null;
-          cursor++;
+          let p = onPitchList.find(
+            (cand) => !assignedPlayerIds.has(cand.playerId) && cand.pos === slotPos
+          ) || null;
+
+          if (!p) {
+            p = onPitchList.find((cand) => !assignedPlayerIds.has(cand.playerId)) || null;
+          }
 
           const slotEl = document.createElement('div');
           if (p) {
+            assignedPlayerIds.add(p.playerId);
             const globalIdx = matchPlayers.indexOf(p);
             const isSelected = selectedPlayerIndex === globalIdx;
-            const displayPos = p.pos || slotPos;
+            const displayPos = slotPos || p.pos;
 
             slotEl.addEventListener('click', () => handlePlayerTap(globalIdx));
             slotEl.className = `flex-1 basis-0 max-w-[82px] sm:max-w-[132px] min-w-0 h-[52px] sm:h-[76px] rounded-md sm:rounded-xl px-1 py-1 sm:px-2.5 sm:py-1.5 bg-[#1c253b]/95 border ${
@@ -3077,10 +3205,19 @@
             slotEl.appendChild(nameLine);
             slotEl.appendChild(bottomLine);
           } else {
-            slotEl.className = 'flex-1 basis-0 max-w-[82px] sm:max-w-[132px] min-w-0 h-[52px] sm:h-[76px] rounded-md sm:rounded-xl px-1 py-1 sm:px-2.5 sm:py-1.5 bg-[#1c253b]/55 border border-dashed border-lucero-gold/35 flex flex-col items-center justify-center text-center opacity-70';
+            const isEmptySelected = selectedEmptySlotPos === slotPos;
+            const hasBenchSelected = selectedPlayerIndex !== null && matchPlayers[selectedPlayerIndex]?.group === 'bench';
+            slotEl.addEventListener('click', () => handleEmptySlotTap(slotPos));
+            slotEl.className = `flex-1 basis-0 max-w-[82px] sm:max-w-[132px] min-w-0 h-[52px] sm:h-[76px] rounded-md sm:rounded-xl px-1 py-1 sm:px-2.5 sm:py-1.5 bg-[#1c253b]/60 border border-dashed ${
+              isEmptySelected
+                ? 'border-lucero-gold ring-2 ring-lucero-gold/80 opacity-100'
+                : (hasBenchSelected && canEditMatch()
+                  ? 'border-emerald-400/80 hover:border-lucero-gold opacity-95'
+                  : 'border-lucero-gold/40 hover:border-lucero-gold/80 opacity-80')
+            } ${canEditMatch() ? 'cursor-pointer' : 'cursor-default'} transition flex flex-col items-center justify-center text-center select-none`;
             slotEl.innerHTML = `
-              <div class="text-[8px] sm:text-[10px] font-mono font-bold text-lucero-gold/80 leading-none">${slotPos}</div>
-              <div class="text-[9px] sm:text-xs font-bold text-slate-300 mt-1 leading-none">空き</div>
+              <div class="text-[8px] sm:text-[10px] font-mono font-bold text-lucero-gold/85 leading-none">${slotPos}</div>
+              <div class="text-[9px] sm:text-xs font-bold ${hasBenchSelected && canEditMatch() ? 'text-emerald-300' : 'text-slate-300'} mt-1 leading-none">${hasBenchSelected && canEditMatch() ? 'ここに投入' : '空き'}</div>
             `;
           }
 
@@ -3167,7 +3304,7 @@
               <span class="text-xs font-mono font-bold text-lucero-gold shrink-0">#${p.number}</span>
               <span class="text-xs sm:text-sm font-bold text-slate-100 truncate">${p.name}</span>
             </div>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-lucero-gold/20 text-lucero-gold shrink-0">交代可</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-lucero-gold/20 text-lucero-gold shrink-0">${selectedEmptySlotPos ? `${selectedEmptySlotPos}へ投入` : '交代可'}</span>
           `;
           subContainer.appendChild(el);
         });
@@ -3199,7 +3336,7 @@
         const liveMin = computePlayerLiveMinutes(p);
         let frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-slate-700 text-slate-400 whitespace-nowrap">帯同</span>';
         if (p.onPitch) {
-          frameBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">出場中</span>';
+          frameBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">出場中(${p.pos || '-'})</span>`;
         } else if (p.group === 'expelled') {
           frameBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-red-500/20 text-red-300 border border-red-500/40 whitespace-nowrap">退場(${p.expelledMinute ?? '-'}分)</span>`;
         } else if (p.group === 'subbed-out') {
@@ -3280,7 +3417,10 @@
       }
       if (selectedPlayerIndex !== null && matchPlayers[selectedPlayerIndex]) {
         const p = matchPlayers[selectedPlayerIndex];
-        selLabel.textContent = `選択中: #${p.number} ${p.name}（入替または交代相手をタップ）`;
+        selLabel.textContent = `選択中: #${p.number} ${p.name}（入替または交代相手・空き枠をタップ）`;
+        clearBtn.classList.remove('hidden');
+      } else if (selectedEmptySlotPos) {
+        selLabel.textContent = `選択中: 空き枠 (${selectedEmptySlotPos})（投入するサブをタップ）`;
         clearBtn.classList.remove('hidden');
       } else {
         selLabel.textContent = '選択中: なし';
@@ -3309,6 +3449,7 @@
       }
 
       const proceedSave = async () => {
+        markLocalMutation();
         stopLivePollingSync();
 
         const currentSec = getCurrentElapsedSeconds();
