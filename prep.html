@@ -603,6 +603,55 @@
     let playersMasterCache = [];
     let swapSourceIndex = null;
 
+    /* 日付・システムの正規化ヘルパー */
+    function normalizeDateForInput(rawDate) {
+      if (!rawDate) return '';
+      if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Tokyo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(rawDate);
+      }
+      const s = String(rawDate).trim();
+      if (!s) return '';
+
+      // ISO文字列や日時文字列の場合は JST 基準で YYYY-MM-DD に変換
+      if (s.includes('T') || (s.includes(' ') && s.includes(':'))) {
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime())) {
+          return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Tokyo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).format(d);
+        }
+      }
+
+      const cleaned = s.replace(/\//g, '-').split('T')[0].split(' ')[0];
+      const m = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (m) {
+        return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function normalizeSystemCode(rawSystem) {
+      const s = String(rawSystem ?? '').trim();
+      if (!s) return '4-3-3';
+      if (FORMATION_TEMPLATES[s]) return s;
+      // スプシで日付化されたケース（例: 2004-03-02T15:00:00.000Z）を弾いて 4-3-3 に戻す
+      if (/^\d{4}-\d{2}-\d{2}t/i.test(s) || /^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+        return '4-3-3';
+      }
+      const lower = s.toLowerCase();
+      if (lower.includes('diamond')) return '4-4-2-diamond';
+      const foundKey = Object.keys(FORMATION_TEMPLATES).find((k) => s.includes(k));
+      return foundKey || '4-3-3';
+    }
+
     /* チーム区分・学年・チームの正規化ヘルパー */
     function normalizeGradeCode(val) {
       const raw = String(val || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -1145,21 +1194,31 @@
 
             list.forEach((item) => {
               if (item && item.prepId) {
-                mergedMap.set(String(item.prepId), item);
+                const normalizedItem = {
+                  ...item,
+                  matchDate: normalizeDateForInput(item.matchDate),
+                  system: normalizeSystemCode(item.system)
+                };
+                mergedMap.set(String(item.prepId), normalizedItem);
               }
             });
 
             localList.forEach((localItem) => {
               if (!localItem || !localItem.prepId) return;
               const idKey = String(localItem.prepId);
+              const normalizedLocal = {
+                ...localItem,
+                matchDate: normalizeDateForInput(localItem.matchDate),
+                system: normalizeSystemCode(localItem.system)
+              };
               const remoteItem = mergedMap.get(idKey);
               if (!remoteItem) {
-                mergedMap.set(idKey, localItem);
+                mergedMap.set(idKey, normalizedLocal);
               } else {
                 const rTime = new Date(remoteItem.updatedAt || 0).getTime();
-                const lTime = new Date(localItem.updatedAt || 0).getTime();
+                const lTime = new Date(normalizedLocal.updatedAt || 0).getTime();
                 if (lTime > rTime) {
-                  mergedMap.set(idKey, localItem);
+                  mergedMap.set(idKey, normalizedLocal);
                 }
               }
             });
@@ -1191,7 +1250,7 @@
     }
 
     function onFormationChange(newSystem) {
-      currentSystem = newSystem;
+      currentSystem = normalizeSystemCode(newSystem);
       const starters = rosterPlayers.filter((p) => p.group === 'starter');
       const slotPosList = FORMATION_TEMPLATES[currentSystem].flat();
       starters.forEach((p, idx) => {
@@ -1949,13 +2008,13 @@
         prepId,
         fiscalYear: document.getElementById('fiscal-year-select').value,
         status: document.getElementById('prep-status-select').value,
-        matchDate: document.getElementById('match-date-input').value,
+        matchDate: normalizeDateForInput(document.getElementById('match-date-input').value),
         tournamentName: getSelectedTournamentName(),
         teamCategory: document.getElementById('team-category-select').value,
         opponent: document.getElementById('opponent-input').value.trim(),
         venue: document.getElementById('venue-input').value.trim(),
         halfDuration: Number(document.getElementById('match-duration-select').value) || 30,
-        system: currentSystem,
+        system: String(normalizeSystemCode(currentSystem)),
         lineupJson: rosterPlayers,
         tacticsJson: {
           attack: document.getElementById('tactics-attack').value,
@@ -1996,10 +2055,13 @@
         createdAt: prep.createdAt || ''
       };
 
+      const cleanMatchDate = normalizeDateForInput(prep.matchDate);
+      const cleanSystem = normalizeSystemCode(prep.system);
+
       document.getElementById('current-prep-id').textContent = prep.prepId;
       document.getElementById('fiscal-year-select').value = prep.fiscalYear || '2026';
       document.getElementById('prep-status-select').value = prep.status || 'draft';
-      document.getElementById('match-date-input').value = prep.matchDate || '';
+      document.getElementById('match-date-input').value = cleanMatchDate;
       renderTournamentOptions(prep.tournamentName || '');
 
       const catVal = prep.teamCategory || 'U14';
@@ -2008,7 +2070,7 @@
       document.getElementById('venue-input').value = prep.venue || '';
       document.getElementById('match-duration-select').value = String(prep.halfDuration || 30);
 
-      currentSystem = prep.system || '4-3-3';
+      currentSystem = cleanSystem;
       document.getElementById('formation-select').value = currentSystem;
 
       if (Array.isArray(prep.lineupJson) && prep.lineupJson.length > 0) {
@@ -2076,7 +2138,7 @@
         addStaffRow();
       }
 
-      updateAuditMetaDisplay(prep);
+      updateAuditMetaDisplay({ ...prep, matchDate: cleanMatchDate, system: cleanSystem });
       updateMatchLinks(prep.prepId);
     }
 
@@ -2094,7 +2156,14 @@
     function getAllPreps() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.PREPS);
-        return raw ? JSON.parse(raw) : [];
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr)
+          ? arr.map((p) => ({
+              ...p,
+              matchDate: normalizeDateForInput(p?.matchDate),
+              system: normalizeSystemCode(p?.system)
+            }))
+          : [];
       } catch (e) {
         return [];
       }
@@ -2143,7 +2212,8 @@
       copySelect.innerHTML = '<option value="">コピー元を選択</option>';
 
       list.forEach((p) => {
-        const label = `${p.matchDate || '日付未定'} | ${p.teamCategory || ''} vs ${p.opponent || '未定'} (${p.status === 'ready' ? '完了' : '作成途中'})`;
+        const dateLabel = normalizeDateForInput(p.matchDate) || '日付未定';
+        const label = `${dateLabel} | ${p.teamCategory || ''} vs ${p.opponent || '未定'} (${p.status === 'ready' ? '完了' : '作成途中'})`;
         const optEdit = document.createElement('option');
         optEdit.value = p.prepId;
         optEdit.textContent = label;
